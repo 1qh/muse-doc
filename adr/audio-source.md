@@ -1,0 +1,32 @@
+# Audio source
+
+Owns how a recording enters muse as 1 more source encoding: the folder a recording's readings live in, the decoder that turns them into the same `Score` every PDF decoder produces, the per-note lyric that model and writer carry, and the check that stands in for homr; the readers that produce the readings live in the spike repo's audio2sheet folder, beside the register holding their measured evidence.
+
+```mermaid
+flowchart LR
+    Rec[recording + its description] --> Readers[readers: stems, grid, chords, words, melody, fold, key lines, cues]
+    Readers --> Folder[readings folder]
+    Folder --> Decoder[audio decoder]
+    Decoder --> Score[Score with a lyric per note]
+    Score --> Pipeline[layout, final checks, favourite tone, piano sheet, practice video]
+    Score --> Cross[gate: score rendered back to audio, compared bar by bar with the recording]
+```
+
+## MUST
+- Decode a recording from a readings folder into the same `Score` a PDF decoder returns, so layout, the final checks, the favourite tone, the piano sheet and the practice video run unchanged. Why: the downstream pipeline is proven, and a second path through it would drift from it.
+- Carry each sung syllable on its own note as the given lyrics spell it, with its syllabic role (single, begin, middle or end), from the model through `musicxml.write` as `<lyric number="1">`. Why: MusicXML keeps a word only on its note, so a lyric the writer does not emit is lost from the sheet.
+- Never merge away a note that carries a syllable. Why: a merged note drops its word from the printed line.
+- Keep a readings folder as files the readers write and the decoder only reads: the repaired grid, the chords, the melody, the placed words, the fold plan, the key lines and the cues. Why: a decoder that reads files is testable without any model, and a rerun of 1 reader rebuilds only what it feeds.
+- Key an audio song's build record on its recording, its description and every reading, the way a PDF song's is keyed on its source. Why: a changed recording or a rerun reader must make the sheet stale.
+- Cross-check an audio source in the gate by rendering its finished score back to audio with MuseScoreLite and comparing each bar's chroma with the recording's, beside a shuffled-bar control, refusing a bar under 0.6 or a margin over the control under 0.15. Why: homr reads a source PDF, which a recording has none of, and the gate needs evidence independent of the decoder; the demo scores a median of 0.908 against 0.675 shuffled.
+- Make an audio song's extras from its own build: its favourite tone by the tone map, its piano sheet and its practice video from its own final scores. Why: feeding a finished score back into a build re-lays fixed lines and fails layout.
+- Route an audio source through every module that assumes a source PDF, as an audit of every PDF read in muse found them: discovery and the source descriptor, `song`, `model`, `musicxml`, `preflight` and `oracle`, `buildcache`, `build`, `layout` and `port`, `piano`, `verify`, `navigate` and `inverse`, `gate`, `fullcheck`, `status`, `publish`, `practice` and `report`; keep the PDF-only readers (`bravura`, `leland`, `symbolfont`, `pdftext`) for PDF sources and every generated-PDF check for both. Why: every one of them reads or assumes a source PDF.
+
+## NEVER
+- Never publish a recording or its stems. Cost: the sheets repository carries scores and prints only.
+- Never skip the gate's independent check for an audio source because homr cannot run. Cost: the decoder would then judge itself.
+
+## Pairs with
+- `pipeline.md` — the build, the gate and the records an audio song shares with every PDF song.
+- `practice-video.md` — the video an audio song's own final score produces.
+- `tone-map.md` — the favourite tone an audio song prints in.
