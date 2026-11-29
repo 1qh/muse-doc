@@ -7,6 +7,7 @@ Owns which score each song's practice video is made from and how the pipeline as
 - Export a second video in the original key, from the original sheet's own final score with no transpose, for every song whose favourite-key video is transposed. Why: the owner also practises the song as written, and a song already in the favourite key needs only 1.
 - Write every song's export as 1 entry of 1 MuseScore job file and run it once through `mscore --view-mode practice -j`, with `MUSE_MSCORE` naming the app. Why: 1 launch loads the app once for every song, and the job file already carries a per-entry transpose.
 - Name each video `<song>-<key>.mp4` by the key it sounds in, in a folder outside every repository. Why: the videos are the owner's practice material, never a published deliverable.
+- Refuse a video whose audio is silent, measured after the export (mean level under -60 dB), naming the video and the app that made it. Why: an app with no sound picks exports a silent video and exits 0, and the owner practises to it before noticing.
 - Refuse a song whose final score is absent, naming the path. Why: a video made from another score shows another sheet.
 
 ## NEVER
