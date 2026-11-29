@@ -23,6 +23,7 @@ flowchart LR
 #### Voices and lyrics
 - Carry each sung syllable on its own note as the given lyrics spell it, with its syllabic role (single, begin, middle or end), from the model through `musicxml.write` as `<lyric number="1">`. Why: MusicXML keeps a word only on its note, so a lyric the writer does not emit is lost from the sheet.
 - Write a male voice an octave above its sounding pitch and a female voice at pitch, deciding per sung phrase: split the melody into phrases at rests, group the phrase medians, and when they fall into 2 groups more than 7 semitones apart treat the song as a duet, raising the low group's phrases only; with 1 group, raise the whole melody when its median lies below middle C. Why: measured, male medians sit at 56 to 57 and a female at 64, and the 2 duets' phrases split into groups near 50 and near 65; a female solo's lowest phrases reach 58, so a cut per phrase alone would raise them.
+- Never tie a note across a bar line where played order can diverge: out of a To Coda bar, a jump bar or an end-repeat bar, or into a segno, coda or start-repeat bar; end the note at the bar line and start the next unbound. Why: unrolled, the 2 halves are not adjacent, so MuseScore cannot unroll the score and exits 1 with no reason; the demo's 1 tie out of its To Coda bar broke its gate.
 - Never merge away a note that carries a syllable. Why: a merged note drops its word from the printed line.
 
 #### Finding and keying a song
