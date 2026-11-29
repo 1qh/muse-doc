@@ -34,7 +34,7 @@ flowchart LR
 
 #### The gate and the extras
 - Cross-check an audio source in the gate by rendering its finished score back to audio with MuseScoreLite and comparing each played bar's chroma with the recording's, beside a shuffled-bar control, refusing a median under 0.6 or a margin over the control under 0.15, with the bars under 0.6 named as diagnostics. Why: homr reads a source PDF, which a recording has none of, and the gate needs evidence independent of the decoder; the demo scores a median of 0.908 against 0.675 shuffled.
-- Run that cross-check as an external command named by `MUSE_AUDIOCHECK`, else `audiocheck` on the path, called as `<command> <recording> <grid.txt> <rendered.wav> <rendered.mid>` and judged by its exit status with its output as the reason, the way homr is named by `MUSE_HOMR`. Why: chroma needs numerical libraries muse does not carry, and the command runs in the readers' own environment.
+- Run that cross-check as an external command named by `MUSE_AUDIOCHECK`, else `audiocheck` on the path, called as `<command> <recording> <grid.txt> <rendered.wav> <rendered.mid>` and judged by its exit status with its output as the reason, the way homr is named by `MUSE_HOMR`. Key a gate pass on the identity the command prints for `--identity`, a digest of the code that judges, never on its path; and refuse a status or gate run that finds an audio song but no command. Why: chroma needs numerical libraries muse does not carry, and the command runs in the readers' own environment.
 - Make an audio song's extras from its own build: its favourite tone by the tone map, its piano sheet and its practice video from its own final scores. Why: feeding a finished score back into a build re-lays fixed lines and fails layout.
 
 ## NEVER
