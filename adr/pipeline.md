@@ -90,6 +90,13 @@ Owns how a source PDF becomes a final sheet. The reader row is provisional until
 - Build songs in the owner's priority order, kept in private `muse-spike`, then the rest by name, and publish from the 1 process that collects finished songs. Why: the songs wanted first arrive first, and 1 collector serialises publishing without a lock file.
 - Prove every pipeline change end to end on 1 song before a full run, and never change the code a running build loads. Why: each untested change landed mid-run and cost hours of builds.
 
+## Jumps
+- Carry every jump a sheet prints as 1 model: a target (the start for D.C., or a segno by its label, `segno` when the sheet numbers none) and an end (at the coda, at Fine, or at the score's end); a segno carries its label and a Fine its bar. Why: these sheets print D.C. al Fine, D.S. al Fine and 2 numbered segnos, each jump naming 1, and a model of 1 segno and 1 ending plays them wrong.
+- Walk the played order once, in 1 function every reader shares: the decoder's check, the final score's route and the tie-route check. Why: 2 walkers each knew 1 segno and no D.C., and 2 copies of 1 route drift.
+- Write each jump as MuseScore's own `Jump` naming its target label (`start` for D.C.) and its end (`playUntil` `coda` or `fine`, or none to the end), each segno as a `Marker` with its own label, and Fine as the `fine` marker. Why: MuseScore plays every such jump by its labels, proven on 2 labelled segnos and D.C. al Fine.
+
+- Add a sign the writer clearly meant and never printed only on the owner's word, from `signs.json` in the song's own source folder (song, bar, sign, evidence), after decoding, and write it invisible: it plays and the page prints as the source does; a folder without the file adds none, as a folder without `titles.json` holds no audio song. Why: a jump to a coda or a Fine nobody printed plays the wrong form, and the sheet stays as written.
+
 ## MuseScore Studio exports
 - Read a staff as a second staff WHEN its bar lines fall where the staff above has them. Why: some lines print an extra part and others do not.
 - Read a mid-song key or time change from signs beside no note. Why: these songs change key late.
