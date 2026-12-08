@@ -31,6 +31,9 @@ Reader choice remains provisional pending measurement in `muse-spike`.
 - Keep chords, signs and directions on lead staff; carry any count of ordered lower staves per bar, with voices and texts. Why: fixed staff counts lose parts.
 - Keep each staff's full and short names in score; write named MusicXML parts independently. Why: MuseScore hides empty staves as source does.
 - Read every printed writer-file part; skip hidden parts only when noteless. Why: 3 simultaneous staves exceed a fixed 2-staff model.
+- Carry each writer-file instrument change (`<sound><instrument-change>`) at its onset with its words, instrument names, MusicXML id and MIDI program from the part list's `midi-instrument`; after import, replace its staff text in place with MuseScore's `InstrumentChange` carrying that program in a `Channel`. Why: MuseScore imports the change as plain text, which neither switches the sound nor reads as a change.
+- Take each change's words from the `.mscz` mscx `InstrumentChange` text per measure, never MusicXML direction order; refuse a bar whose change count differs. Why: MusicXML puts `<sound>` at measure level and orders directions unreliably.
+- Count "To" as a jump word in the text-collision check ONLY on a line holding "Coda". Why: "To Violin" spaces its words as 1 text; reading "To" as a jump refuses every size.
 
 | Staff case | Measured limitation |
 |---|---|
