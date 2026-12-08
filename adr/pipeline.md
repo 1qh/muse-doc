@@ -306,6 +306,8 @@ Reader choice remains provisional pending measurement in `muse-spike`.
 
 - Sum chord-widened bar widths with empty bars evened to widest in both modes. Why: plans must budget actual printed width.
 - Change line starts only through replanning after measured wraps, seated crowding or ink past margin. Why: moving individual bars strands lone bars outside rule checks.
+- Name every overflow cause in a refusal: a line MuseScore wrapped, chords printed merged, and each crowding, each with its line's first bar. Why: a refusal naming none (`[]`) cost a trace to diagnose.
+- Move any text on a line's last bar that runs past the margin left to end inside the line, above or below the staff. Why: a hint lyric under a short closing bar cannot fit by planning.
 - Grow width estimates for affected line bars; for crowded lines, grow only chord-needy bars when any exist. Why: widening dense bars for neighbours' chords inflates them into lone lines.
 - Refuse text overlap with its own final-check reason, never as width fault. Why: line width cannot fix text ownership or height.
 - Finish sizes serially by fewest planned lines, ties in size order; retain fewest finished lines, ties in original order. Why: songs already fill cores; concurrent sizes waste work.
