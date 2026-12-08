@@ -1,6 +1,6 @@
-# Audio source
+Owns recording readings, decoding to `Score`, per-note lyrics and the homr replacement; readers and measured evidence register live in spike repo's audio2sheet folder.
 
-Owns how a recording enters muse as 1 more source encoding: the folder a recording's readings live in, the decoder that turns them into the same `Score` every PDF decoder produces, the per-note lyric that model and writer carry, and the check that stands in for homr; the readers that produce the readings live in the spike repo's audio2sheet folder, beside the register holding their measured evidence.
+# Audio source
 
 ```mermaid
 flowchart LR
@@ -15,33 +15,78 @@ flowchart LR
 ## MUST
 
 #### Decoding the readings
-- Decode a recording from a readings folder into the same `Score` a PDF decoder returns, so layout, the final checks, the favourite tone, the piano sheet and the practice video run unchanged. Why: the downstream pipeline is proven, and a second path through it would drift from it.
-- Keep a readings folder as files the readers write and the decoder only reads: the repaired grid, the chords, the melody, the placed words, the fold plan, the key lines and the cues. Why: a decoder that reads files is testable without any model, and a rerun of 1 reader rebuilds only what it feeds.
-- Write every reading as plain text or JSON the decoder parses with the standard library: the grid as `<seconds>\t<beat in bar>` per beat, the chords as `<start>\t<end>\t<root>:<quality>[/<bass>]` in Harte syntax, the melody and each key line as a JSON list of `{start, end, pitch}` in seconds and MIDI numbers, the words as a JSON list of `{start, end, lyric, line}`, and the fold plan and cues as the JSON the readers already write. Why: the readers run in their own model environment, so muse needs no MIDI or chord library to read them.
-- Route an audio source through every module that assumes a source PDF, as an audit of every PDF read in muse found them: discovery and the source descriptor, `song`, `model`, `musicxml`, `preflight` and `oracle`, `buildcache`, `build`, `layout` and `port`, `piano`, `verify`, `navigate` and `inverse`, `gate`, `fullcheck`, `status`, `publish`, `practice` and `report`; keep the PDF-only readers (`bravura`, `leland`, `symbolfont`, `pdftext`) for PDF sources and every generated-PDF check for both. Why: every one of them reads or assumes a source PDF.
+
+- Decode readings folders into the same `Score` as PDF decoders; retain layout, final checks, favourite tone, piano sheet and practice video unchanged. Why: another downstream path drifts from the proven pipeline.
+- Let readers write readings files and decoders only read them. Why: model-free decoder tests and individual reader reruns rebuild only dependent readings.
+- Encode readings as plain text or JSON parsed with the standard library, using the formats below. Why: readers' model environments keep MIDI and chord libraries outside muse.
+- Route audio through every source-PDF consumer in the audit table below. Why: each reads or assumes a source PDF.
+- Retain PDF-only readers `bravura`, `leland`, `symbolfont`, `pdftext` for PDF sources and generated-PDF checks for both sources. Why: generated sheets share checks.
+
+| Reading | Format |
+| --- | --- |
+| Repaired grid | `<seconds>\t<beat in bar>` per beat |
+| Chords | `<start>\t<end>\t<root>:<quality>[/<bass>]`, Harte syntax |
+| Melody, each key line | JSON list of `{start, end, pitch}`, seconds and MIDI numbers |
+| Placed words | JSON list of `{start, end, lyric, line}` |
+| Fold plan, cues | JSON already written by readers |
+
+| Consumers | Scope |
+| --- | --- |
+| Discovery, source descriptor | Source discovery |
+| `song`, `model`, `musicxml`, `preflight`, `oracle` | Decoding and checks |
+| `buildcache`, `build`, `layout`, `port`, `piano` | Builds |
+| `verify`, `navigate`, `inverse`, `gate`, `fullcheck` | Verification |
+| `status`, `publish`, `practice`, `report` | Delivery |
 
 #### Voices and lyrics
-- Carry each sung syllable on its own note as the given lyrics spell it, with its syllabic role (single, begin, middle or end), from the model through `musicxml.write` as `<lyric number="1">`. Why: MusicXML keeps a word only on its note, so a lyric the writer does not emit is lost from the sheet.
-- Write a male voice an octave above its sounding pitch and a female voice at pitch, deciding per sung phrase: split the melody into phrases at rests, group the phrase medians, and when they fall into 2 groups more than 7 semitones apart treat the song as a duet, raising the low group's phrases only; with 1 group, raise the whole melody when its median lies below middle C. Why: measured, male medians sit at 56 to 57 and a female at 64, and the 2 duets' phrases split into groups near 50 and near 65; a female solo's lowest phrases reach 58, so a cut per phrase alone would raise them.
-- Never tie a note across a bar line where played order can diverge: out of a To Coda bar, a jump bar or an end-repeat bar, or into a segno, coda or start-repeat bar; end the note at the bar line and start the next unbound. Why: unrolled, the 2 halves are not adjacent, so MuseScore cannot unroll the score and exits 1 with no reason; the demo's 1 tie out of its To Coda bar broke its gate.
-- Never merge away a note that carries a syllable. Why: a merged note drops its word from the printed line.
+
+- Carry each given sung syllable on its own note, preserving spelling and syllabic role: single, begin, middle or end. Why: MusicXML stores words on individual notes.
+- Carry lyrics from model through `musicxml.write` as `<lyric number="1">`. Why: un-emitted lyrics disappear from printed sheets.
+- Write male voices an octave above sounding pitch and female voices at pitch, deciding per sung phrase. Why: vocal register determines readable pitch.
+- Split melody at rests; group phrase medians; treat 2 groups more than 7 semitones apart as a duet and raise only low-group phrases. Why: female solos' low phrases must stay at pitch.
+- Raise the whole melody with 1 group whose median lies below middle C. Why: solo medians identify register.
+- Use the register measurements below to distinguish solos and duets. Why: per-phrase cuts alone raise low female solo phrases.
+- End notes at divergent bar lines and start the next unbound, using the boundary table below. Why: nonadjacent unrolled halves prevent MuseScore unrolling, exiting 1 without reason.
+- Exclude the demo's 1 tie out of its To Coda bar from valid scores. Why: this tie breaks its gate.
+- Keep every syllable-carrying note unmerged. Why: merged notes lose printed words.
+
+| Measurement | MIDI pitch |
+| --- | --- |
+| Male medians | 56 to 57 |
+| Female median | 64 |
+| 2 duets' phrase groups | Near 50 and near 65 |
+| Female solo's lowest phrases | 58 |
+
+| Direction | Divergent boundaries |
+| --- | --- |
+| Out of | To Coda, jump, end-repeat bar |
+| Into | Segno, coda, start-repeat bar |
 
 #### Finding and keying a song
-- Find an audio song in a source folder as a folder named `<Name>-<Key>.audio` holding its readings, beside the PDF sources, and decode it by that suffix; take its key from the name and check it against the decoded score exactly as a PDF's printed key is checked. Why: every later step keys a song on its name and key, so an audio song keeps the same shape.
-- Take an audio song's title from the source folder's `titles.json` and refuse a song with no entry, naming the file. Why: a recording has no page to read a title from, and a guessed title would print on the sheet.
-- Key an audio song's build record on its recording, its description and every reading, the way a PDF song's is keyed on its source. Why: a changed recording or a rerun reader must make the sheet stale.
-- Keep the recording in its `.audio` folder as `recording.<ext>`, compressed as it was fetched. Why: the cross-check reads it, and a private source repository carries it at a fraction of a raw recording's size.
+
+- Discover `<Name>-<Key>.audio` readings folders beside source PDFs; decode by suffix, derive key from name and check decoded key like PDF printed keys. Why: downstream songs share name-and-key identity.
+- Read audio titles from source folder's `titles.json`; refuse missing entries and name the file. Why: recordings lack title pages; guesses print on sheets.
+- Key build records on recording, description and every reading, as PDF builds key on source. Why: recording changes and reader reruns must stale sheets.
+- Keep fetched compression for `recording.<ext>` inside its `.audio` folder. Why: cross-checks need recordings; private source repos avoid raw recording sizes.
 
 #### The gate and the extras
-- Cross-check an audio source in the gate by rendering its finished score back to audio with MuseScoreLite and comparing each played bar's chroma with the recording's, beside a shuffled-bar control, refusing a median under 0.6 or a margin over the control under 0.15, with the bars under 0.6 named as diagnostics. Why: homr reads a source PDF, which a recording has none of, and the gate needs evidence independent of the decoder; the demo scores a median of 0.908 against 0.675 shuffled.
-- Run that cross-check as an external command named by `MUSE_AUDIOCHECK`, else `audiocheck` on the path, called as `<command> <recording> <grid.txt> <rendered.wav> <rendered.mid>` and judged by its exit status with its output as the reason, the way homr is named by `MUSE_HOMR`. Key a gate pass on the identity the command prints for `--identity`, a digest of the code that judges, never on its path; and refuse a status or gate run that finds an audio song but no command. Why: chroma needs numerical libraries muse does not carry, and the command runs in the readers' own environment.
-- Make an audio song's extras from its own build: its favourite tone by the tone map, its piano sheet and its practice video from its own final scores. Why: feeding a finished score back into a build re-lays fixed lines and fails layout.
+
+- Render finished scores through MuseScoreLite; compare each played bar's chroma against recording and shuffled-bar control in the gate. Why: homr needs absent source PDFs; gate evidence must be independent of decoding.
+- Refuse median below 0.6 or control margin below 0.15; name bars below 0.6 diagnostically. Why: the demo measures 0.908 median against 0.675 shuffled.
+- Run external `MUSE_AUDIOCHECK`, else `audiocheck` on path, as `<command> <recording> <grid.txt> <rendered.wav> <rendered.mid>`; judge exit status, reporting output as reason. Why: chroma needs numerical libraries in readers' environments, outside muse.
+- Select the command like homr's `MUSE_HOMR`; key passes on its `--identity` output, a judging-code digest, never its path. Why: code changes must invalidate passes.
+- Refuse status or gate runs finding audio songs without the command. Why: audio requires independent checks.
+- Build audio extras from its own build: favourite tone by tone map, piano sheet and practice video from its own final scores. Why: rebuilding finished scores re-lays fixed lines and fails layout.
 
 ## NEVER
-- Never publish a recording or its stems. Cost: the sheets repository carries scores and prints only.
-- Never skip the gate's independent check for an audio source because homr cannot run. Cost: the decoder would then judge itself.
+
+- Never publish recordings or stems. Cost: sheets repo carries scores and prints only.
+- Never skip audio's independent gate check because homr cannot run. Cost: decoder judges itself.
 
 ## Pairs with
-- `pipeline.md` — the build, the gate and the records an audio song shares with every PDF song.
-- `practice-video.md` — the video an audio song's own final score produces.
-- `tone-map.md` — the favourite tone an audio song prints in.
+
+| Read | For |
+| --- | --- |
+| `pipeline.md` | Build, gate and records shared with PDF songs |
+| `practice-video.md` | Video from audio's own final score |
+| `tone-map.md` | Printed favourite tone |

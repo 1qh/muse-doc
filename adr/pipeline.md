@@ -1,214 +1,552 @@
 # Pipeline
 
-Owns how a source PDF becomes a final sheet. The reader row is provisional until the comparison in `muse-spike` measures it.
+Owns source PDF conversion into final sheets.
+
+Reader choice remains provisional pending measurement in `muse-spike`.
 
 | Stage | Pick | State | Disproved by |
 |---|---|---|---|
-| Read notes | Direct reader of PDF symbols, 1 decoder per encoding | locked | a bar disagreeing with the source when read by eye |
-| Cross-check | homr on every source page | locked | a real disagreement left unresolved |
-| Read chords and text | Direct PDF text extraction | locked | a chord or cue missing from the output |
-| Write | MusicXML with explicit system breaks | locked | a wrong import in MuseScore |
-| Transpose | MuseScore `--transpose` | locked | a verifier mismatch on notes, chords or key |
-| Export | MuseScore `mscore` with a fixed style file | locked | a header, footer or banned text in the PDF |
+| Read notes | Direct PDF symbol reader; 1 decoder per encoding | locked | Bar disagrees with source by eye |
+| Cross-check | homr on every source page | locked | Unresolved real disagreement |
+| Read chords and text | Direct PDF text extraction | locked | Missing chord or cue |
+| Write | MusicXML with explicit system breaks | locked | Wrong MuseScore import |
+| Transpose | MuseScore `--transpose` | locked | Verifier mismatch: notes, chords or key |
+| Export | MuseScore `mscore` with fixed style file | locked | Header, footer or banned PDF text |
 
 ## Source encodings
-- Carry every notation mark a source holds through the model to the written score: staccato, tenuto, accents, scoop, tremolo, trill, inverted mordent, arpeggio, glissando, slurs, ties and a tuplet's grouping as its source sets it; the writer emits each in MusicXML's own element, and a census of a source's marks against the model's finds none dropped. Why: a dropped mark changes how a note is played, and the writer once printed no staccato at all.
-- Read a song from its writer's own MuseScore file when the source folder holds `<Name>-<Key>.mscz` beside its PDF: MuseScore exports it to MusicXML and 1 reader builds the same `Score` every decoder returns, each bar in its own coordinate as an audio song's (an event at its onset), chords as timed chords; the PDF stays the check that the reading matches the print. Why: the writer's file holds every note, voice, drum change and jump exactly, so no misread reaches a sheet, and a PDF decode is only an approximation of it.
-- Carry a lead sheet's lead staff, which alone holds the chords, signs and directions, and below it an ordered list of any count of other staves per bar, each with its voices and texts, beside the score's list of those staves with each one's name and short name; read every part of a writer's file that prints, skip a hidden part only when it holds no note, and write each staff as its own MusicXML part with its names, so MuseScore hides it where it is empty as the source does. Why: a writer's file printed 3 staves at once (piano, a string line, an oboe) and a model of 2 fixed staves refused it, while its PDF decode dropped 2 lines unseen.
-- Read a source PDF through MuPDF's own repair when its cross-reference table is malformed, as 16 of the borrowed sources are (all 11 from ThaiHoc, 5 of 8 from DinhDung), and judge the result by preflight's word comparison and the gate, never by the repair notice `MuPDF error: syntax error: expected object number` it prints on every open. Why: the files are third-party and stay as received, and the notice names a repaired structure, not a misread.
-- Know every music glyph an orchestral source prints: the dynamics letters, the accidentals inside text and the tuplet digits of its text font; tenuto, marcato, accent below, up-bow, down-bow, harmonic circle, bass clef, alto clef and the time digit of its music font; the augmentation dot, system bracket ends, wavy arpeggio line, treble-8vb clef, diamond notehead and tremolo slashes of its 3rd font. Why: an undecoded glyph is refused, never skipped.
-- Decode MuseScore-exported lead sheets through a Leland decoder reading vector glyphs, stems and beams, one more entry in the 1-per-encoding table, with no new dependency. Why: the music glyphs are standard SMuFL characters, and a page image adds only error.
-- Find a staff line in every decoder that reads drawn staves as the longest run of touching strokes over 100pt at 1 height, never a single long stroke. Why: an export draws some staves 1 bar at a time, and a stack of short ledger lines touches nowhere.
-- Group a lower staff into the system above when every bar line it has falls on the upper staff's and either both end together or a bar line runs down from the upper staff into it. Why: a part entering later starts its staff late, and a part leaving early ends it soon.
-- Write each key signature with the mode the source's file name declares, minor for a name ending in m and major otherwise, and refuse to write a key whose mode is unset. Why: a major song written as minor carries a false key in the owner's file.
-- Give every decoded mark, text or hairpin, to exactly 1 line in every decoder, bounding each line's search window by its neighbours' shared midpoint. Why: a mark between 2 lines read by both doubles it.
-- Give each Leland text to 1 line: the line whose window holds it, and where 2 windows overlap, by what it is: a lyric hint, set in the source's lyric font (FreeSerif) under its staff, to the line, and on a 2-staff line to the staff, it sits under; a chord, cue, mark or ending, printed above its staff, to the line whose staff it sits above. Why: a text read by both lines doubles, distance cannot part a lyric under 1 staff from a cue stacked over the next line's chords, cues set partly in plain Times share no style with lyrics, and a lyric filed under the next line puts a performer in a bar early.
-- Read any bold label printed in a box as a section mark, whatever its font, and give it to the bar whose opening barline lies under its box or within a few points of it, nearest its middle, since an engraver sets a section box on, just before or just after the barline it marks, else to the bar it sits in; a symbol-font source sets every mark at the start of a line beside its printed bar number, read as that bar. Why: an engraver centres a section box on the barline it marks, so it starts inside the bar before, and a performer coming in at A2 or the interlude a bar early is lost.
-- Set every edit the extension makes from the score's own state, never add it to what an earlier run left: a run of the extension on its own output saves the same score, proven on stacked cues over 3 more runs. Why: the extension runs many times per sheet, and any edit that adds up moves the sheet a little further each run.
-- Raise each text above its line's chords from where it stood before any raising: every run of the extension first undoes the lift it recorded in the score, lays the score out again, then measures and records the new lift. Why: the extension runs many times per sheet, and lifts that stack run after run push a line's texts 60 staff spaces up and its staff a quarter of the page down.
-- Refuse a page that leaves a blank band taller than 15% of its height between its first and last ink, in the layout's final checks and in the gate. Why: whatever lifts a text or reserves room above a line, the symptom is the same empty band a reader sees, and a check on the band catches every cause of it.
-- Write no empty text: a tempo printed without words writes its metronome mark alone, and the gate refuses a score file holding a text with nothing to print. Why: MuseScore still places an empty text, the raising pass lifts it above every chord, and the room it reserves pushes the first line down a quarter of the page.
-- Give each text to the bar it is printed under, and a text that starts within a few points before a barline and runs across it to the bar after it, as for a chord. Why: an engraver starts a lyric a hair left of the barline it begins at, and a performer comes in a bar early when the sheet files it a bar late.
-- Give a Leland repeat dot to the bar it sits inside, opening that bar's repeat near its left edge and closing it near its right. Why: where a key change parts a double barline from a start repeat, the nearest edge is the bar before, and the start reads as an end.
-- Split a Leland chord row at every capital A to G not after a slash, as well as at spaces. Why: MuseScore's PDF writer drops the space between 2 chords printed close, so `A♭ Aø` arrives as 1 span, and no chord kind holds a capital A to G.
-- Read a bold text inside a drawn box as a section mark before any other reading, chords included, and take a box drawn as a rectangle or a quad alike, unfilled. Why: a section label such as `C` or `A` parses as a chord, and some exports draw the box as 1 rectangle.
-- Hold every Leland source's decoded line starts equal to the bar numbers it prints at the left of each line. Why: a dropped or split staff shifts every later bar while each bar still reads.
-- Keep a mid-song key change in the score and move it by the song's own interval. Why: the change belongs to the song.
+
+#### Source and model
+
+- Carry every source mark through model into its MusicXML element, preserving tuplet grouping; verify mark counts against source. Why: dropped marks change playing.
+
+| Marks | Required content |
+|---|---|
+| Articulation | staccato, tenuto, accents, scoop |
+| Ornament | tremolo, trill, inverted mordent, arpeggio, glissando |
+| Grouping | slurs, ties, tuplets with source grouping |
+
+- Read `<Name>-<Key>.mscz` beside source PDF through MuseScore's MusicXML export into the common `Score`. Why: writer files preserve exact music.
+- Represent each bar in its own coordinate, events at onset as in audio songs, chords timed. Why: all decoders return the same model.
+- Check writer-file readings against PDF print. Why: PDF decoding approximates exact notes, voices, drum changes and jumps.
+- Keep chords, signs and directions on lead staff; carry any count of ordered lower staves per bar, with voices and texts. Why: fixed staff counts lose parts.
+- Keep each staff's full and short names in score; write named MusicXML parts independently. Why: MuseScore hides empty staves as source does.
+- Read every printed writer-file part; skip hidden parts only when noteless. Why: 3 simultaneous staves exceed a fixed 2-staff model.
+
+| Staff case | Measured limitation |
+|---|---|
+| piano, string line, oboe | 3 staves together |
+| Fixed model | 2 staves; refuses source |
+| PDF decode | Drops 2 lines unseen |
+
+- Read malformed PDF cross-references through MuPDF repair; judge preflight word comparison and gate, preserving third-party files as received. Why: repair notices describe structure, not misreads.
+
+| Repair fact | Value |
+|---|---|
+| Borrowed sources affected | 16 |
+| ThaiHoc | All 11 |
+| DinhDung | 5 of 8 |
+| Notice on every open | `MuPDF error: syntax error: expected object number` |
+
+- Decode every orchestral glyph in all 3 fonts. Why: unknown glyphs are refused, never skipped.
+
+| Font | Glyphs |
+|---|---|
+| Text | Dynamics letters, text accidentals, tuplet digits |
+| Music | tenuto, marcato, accent below, up-bow, down-bow, harmonic circle, bass clef, alto clef, time digit |
+| 3rd | Augmentation dot, system bracket ends, wavy arpeggio line, treble-8vb clef, diamond notehead, tremolo slashes |
+
+- Decode MuseScore lead-sheet exports with Leland vector glyphs, stems and beams in the 1-per-encoding table, without another dependency. Why: standard SMuFL glyphs need no error-prone image reading.
+- Find drawn staff lines as longest touching stroke runs over 100pt at 1 height, never by a single long stroke. Why: exports draw staves barwise; short ledger strokes remain separate.
+- Group lower staff with upper system when every lower barline aligns and both ends coincide or an upper barline joins downward. Why: parts enter late or leave early.
+- Write minor mode for filenames ending in m, major otherwise; refuse unset mode. Why: false mode corrupts the owner's key.
+
+#### Text and line ownership
+
+- Assign each decoded mark, text and hairpin to exactly 1 line, bounding searches by shared neighbour midpoints. Why: overlapping reads double marks.
+- Assign Leland text by its window, using the following ownership when 2 windows overlap. Why: distance alone confuses lyrics and stacked cues.
+
+| Text | Owner | Evidence |
+|---|---|---|
+| Lyric hint | Line and, on 2-staff lines, staff directly above | Source lyric font FreeSerif below staff |
+| Chord, cue, mark, ending | Line whose staff lies below | Printed above staff |
+| Cue partly in plain Times | Same above-staff rule | Shares no lyric style |
+
+- Assign lyrics to their own line. Why: assignment to the next line brings performers in 1 bar early.
+- Read bold boxed text as section marks before chords, regardless of font; accept unfilled rectangles and quads. Why: `C` and `A` also parse as chords.
+- Assign section boxes to opening barlines under or within a few points of boxes, nearest box middle; otherwise use containing bar. Why: boxes centre on barlines, sometimes starting inside preceding bars.
+- Assign symbol-font section marks beside line-opening bar numbers to that printed bar. Why: A2 or interlude entries 1 bar early lose performers.
+- Assign text to its printed bar; assign text starting just before and crossing a barline to the following bar, like chords. Why: slightly left-starting lyrics filed 1 bar late bring performers in 1 bar early.
+- Assign Leland repeat dots to their containing bar, opening near left edge and closing near right. Why: key changes separate start repeats from double barlines; nearest-edge assignment reverses them.
+- Split Leland chord rows at spaces and capital A to G, except after slashes. Why: close chords merge `A♭ Aø`; chord kinds contain no capitals A to G.
+- Match decoded Leland line starts to printed left bar numbers. Why: dropped or split staves shift every later bar despite readable individual bars.
+- Preserve mid-song key changes and transpose them by song interval. Why: changes belong to songs.
+
+#### Repeatable extension edits
+
+- Derive extension edits from score state; require unchanged output over 3 further runs on stacked cues. Why: repeated runs must not accumulate edits.
+- Undo recorded text lift before layout, measurement and recording of new lift above chords. Why: accumulating lifts move text 60 staff spaces up and staff a quarter-page down.
+- Refuse blank bands exceeding 15% of page height between first and last ink in final checks and gate. Why: visible empty bands expose every cause of excess reserved room.
+- Write wordless tempos as metronome marks alone; refuse empty score text in gate. Why: empty text reserves space above chords, pushing first line a quarter-page down.
 
 ## Orchestral score
-- Give each word, dynamic, mark and hairpin of an orchestral page to exactly 1 system: within its reach of that system's staves and on its side of the halfway line to each neighbouring system. Why: 2 fixed reaches overlap wherever systems print close, and a glyph in both is read twice or by the wrong part.
-- Give a clef only to the staff it stands on, within that staff's own lines and ledger reach, never to the nearest staff of a system it does not belong to. Why: a clef of the next system read as a change on this system's bottom staff puts its notes 46 octaves off.
-- Port an orchestral source as every staff printed, in its original key, with transposing instruments kept, to the 2 MuseScore files and 1 PDF only. Why: the file is the whole score, and the piano sheet and favourite tone do not apply.
-- Exempt an orchestral score from the size rule and the line-layout rules, keeping the source's system breaks. Why: a full score reads system by system.
-- Print an orchestral score at the largest staff space, from 0.9 mm down in steps of 0.05 mm, at which every source system holds on 1 line, judged on MuseScore's own layout; refuse the score when none does. Why: a system MuseScore wraps puts a break the source never made into the middle of a phrase.
-- Read an orchestral source from its own folder, `Orchestral` beside the lead-sheet folders, named `<name>-<concert key>.pdf` like every source. Why: the folder says which pipeline a source takes, and the name carries the key the gate checks.
-- Name each staff of an orchestral system from the label printed beside it in that system, never by its order, and give a label centred between 2 braced staves to both. Why: a full score hides empty staves, so a system's staff count changes page to page, and a harp's 1 label stands between its 2 staves.
-- Read an orchestral score as 1 event per stem with all its heads, each beamed figure on the staff its beam serves, voices apart only where 2 stems or heads coincide, flat beams as beams, double dots as 7/4, and a bracketed 3 or 5 scaling every stem and rest under it. Why: these are what a full score engraves, and each was measured on Thaïs, which then reads 1,215 of 1,219 staff-bars whole.
-- Name every staff of an orchestral score: the full instrument name on the first system, its short name on every later one, the first system indented to hold them. Why: a player finds their staff by its name, and the lead-sheet style hides names a single-instrument sheet never needs.
-- Carry every mark an orchestral score prints on a note to that note and write it with MusicXML's own element: tenuto, marcato above or below, up-bow, down-bow, harmonic, arpeggio and tremolo, beside the accent, fermata and trill. Why: a bowing or an articulation dropped from a part changes how it is played.
-- Read a hairpin as 2 straight strokes meeting at 1 end and opening at the other, a crescendo where they meet on the left, and write it as a wedge from the note under its start to the note under its end. Why: a hairpin is drawn, never set as a glyph, so only its geometry names it.
-- Spread an orchestral score's systems over the whole page height. Why: the source's width sets the size, and a system left at the top of an empty page reads as a broken print.
-- Write a printed tempo of an orchestral score as its words and a metronome mark, its note drawn by the music font, never as a note character inside text. Why: the text font has no note, so the PDF falls back to a foreign font and the gate refuses it.
-- Keep a harp line that crosses between its 2 staves as 1 line across them. Why: the engraver writes it without rests, so 2 separate staves would each read half a bar.
+
+#### Reading
+
+- Assign each word, dynamic, mark and hairpin to 1 system within staff reach and neighbour halfways. Why: 2 fixed reaches overlap, doubling glyphs or assigning wrong parts.
+- Assign clefs only within their staff's lines and ledger reach. Why: a neighbouring system's clef misreads bottom-staff notes by 46 octaves.
+- Read sources from `Orchestral` beside lead-sheet folders, named `<name>-<concert key>.pdf`. Why: folder selects pipeline; filename supplies gate key.
+- Identify staves by each system's printed labels, assigning labels centred between 2 braced staves to both. Why: hidden empty staves change counts; harp shares 1 label across 2 staves.
+- Read stems, beams, voices, dots and tuplets by the following geometry. Why: full scores engrave these distinct structures.
+
+| Structure | Reading |
+|---|---|
+| Stem | 1 event with all heads |
+| Beamed figure | Staff served by beam |
+| Voices | Separate only where 2 stems or heads coincide |
+| Flat beams | Beams |
+| Double dots | 7/4 |
+| Bracketed 3 or 5 | Scale every enclosed stem and rest |
+| Thaïs measurement | 1,215 of 1,219 staff-bars whole |
+
+- Carry note marks into their MusicXML elements: tenuto, marcato above/below, up-bow, down-bow, harmonic, arpeggio, tremolo, accent, fermata and trill. Why: dropped articulation or bowing changes playing.
+- Read hairpins as 2 straight strokes meeting at 1 end, crescendo when meeting left; write wedges between underlying start/end notes. Why: drawn geometry, not glyphs, identifies hairpins.
+- Keep harp lines crossing 2 staves as 1 line. Why: absent rests leave each separate staff reading half a bar.
+
+#### Writing
+
+- Port every printed staff in original key, retaining transposing instruments, into only 2 MuseScore files and 1 PDF. Why: full scores need neither piano sheets nor favourite tones.
+- Exempt orchestral scores from size and line-layout rules; preserve source system breaks. Why: players read full scores system by system.
+- Choose largest staff space from 0.9 mm downward by 0.05 mm with every source system on 1 MuseScore line; refuse otherwise. Why: wrapped systems break source phrases.
+- Print full instrument names on indented first system, short names thereafter. Why: players find staves by names hidden by lead-sheet style.
+- Spread systems across whole page height. Why: source width sets size; top-only systems leave broken-looking prints.
+- Write tempo words with metronome marks whose notes use music font, never text note characters. Why: missing text-font notes trigger foreign fallback fonts refused by gate.
 
 ## Build cost
-- Key every song's build and gate result on a digest of its source, the code and the style, and skip what is unchanged. Why: adding 1 song or fixing 1 sheet type must not rebuild the rest.
-- Key every cache on what it was built from, never on a name or a path. Why: a name-keyed import from older code was reused and refused every layout.
-- Store the embedded chord list by name in every published score's style, never by a build path. Why: a build path is machine-local and resolves nowhere else.
-- Publish each song the moment it passes its gate, not at the end of a run. Why: a finished song owes the reader nothing further.
-- Purge superseded sheet versions from the sheets repo's history once a build has published its last song, never after each song. Why: a purge rewrites the whole history, so 1 per song serialised every publish behind a mirror clone, a filter and an aggressive repack.
-- Build each song in its own staging folder, copied into the sheets repo only under the publish lock. Why: publishing resets that repo, wiping any other song still building there.
-- Run every render and every extension run as 1 request to a pool of the fork's `mscore --serve` processes, 1 per launch slot, each started once and kept running, and restart a process that dies or passes its deadline. Why: a launch costs about 1 second of startup while a served render costs about 0.2, and a served render and seating were proven to lay out exactly as a fresh launch's.
-- Take a pooled server by waiting at most 1 second at a time, re-checking on every wait whether a slot is free to start 1, and refuse as a machine fault after 3 job deadlines, naming the seconds waited. Why: a failed job stops its server and frees its slot while other threads already wait, and a single check before the wait starved every waiter for ever.
-- Keep every line a served MuseScore prints that answers no request, and carry those lines and the sampled stack in the timeout's own message. Why: a timed-out job whose server sat idle on its input means the answer was lost or never matched, and only the stray lines can say which.
-- Rewrite every ToUnicode entry of U+00D0 to U+0110 in each PDF MuseScore writes, at the 1 place renders are collected, and compare text without folding the 2 letters together. Why: SF Pro Display maps capital Đ and the Icelandic eth to 1 glyph, Qt's PDF writer records the lower code point, so every printed capital Đ copies and searches as Ð, and a checker that folds the 2 hides it; our lyrics and titles never hold an eth.
-- Verify that both halves of every tie are adjacent in every played order of the final score, for every source kind, naming the tie's bar. Why: a tie across a jump or repeat boundary makes MuseScore's unroll fail with no reason, after layout has already finished.
-- Export audio (WAV, MP3, FLAC, OGG) through a 1-off MuseScore launch, never through the served pool. Why: a served MuseScore that has already exported a PDF exits 1 when asked for audio, so an audio export sharing the pool fails exactly when a publish is busy.
-- Gather the renders many threads ask for into 1 request. Why: renders that share a request share its turn in the pool.
-- Start every MuseScore process with a temp folder owned by the build process, removed when it exits. Why: MuseScore instances meet through a socket in the temp folder, so a shared one talks to the owner's open app.
-- Name the MuseScore every run uses in `MUSE_MSCORE`: a copy of the installed MuseScoreLite under its own bundle identifier, never the installed app itself, since macOS hands the owner's opened files to a running server of the same app; and refuse to start when it is unset or names no executable. Why: the official app on the path has no `--serve`, and a run that quietly picked it would fail mid-song.
-- Run every MuseScore-driven test against `MUSE_MSCORE`, and fail rather than skip when it is unset. Why: a skip keyed on the path hid every extension test.
-- Fail every render of a MuseScore job that raises, with the error as its reason, and keep the batcher serving the renders after it. Why: a job that raises past the batcher leaves it flushing, and every later render in that process waits for ever.
-- Delete, after each MuseScore launch, every log file named for a second the launch ran in whose every conversion reads a file under the launch's own folder, and keep any other log, the owner's own sessions above all. Why: MuseScore writes a log per launch and never prunes, so 120 thousand logs from the pipeline made 8 simultaneous launches 2.2 times slower, and only a log whose conversions are all the pipeline's is the pipeline's to delete.
-- Stop the whole run, naming the cause, when a tool fails because the locked Mac refuses it the session's devices: MuseScore aborting because the window server refuses it its pasteboard, or homr's CoreML model unable to compute a prediction, as both do while the Mac sits at the login or lock window; never refuse each song for it. Why: the fault is the machine's, every song would be refused for nothing, and the reason must say to unlock the Mac.
-- Sample a MuseScore run's native stack the moment it passes its deadline, before it is killed, and name the sample file in the timeout's error. Why: a run that hangs inside MuseScore leaves no trace once killed, and a timeout without evidence is indistinguishable from load.
-- Print every thread's stack when a build process receives SIGUSR1. Why: a hung build shows where it waits without a debugger that needs root.
-- Ignore SIGTTOU and SIGTTIN from the start of every build, so the build and every tool it starts inherit them ignored. Why: a build run as a background job of a terminal set to `tostop` is stopped by the kernel at its first write to that terminal, every worker frozen in state T until someone resumes it.
-- Stop the whole run, naming the tool, when any tool fails to start, from a song's child process as from the collector, and never record it as 1 song's failure. Why: a missing or broken tool fails every song alike, and recording it per song spends the whole run reaching a verdict known at the first.
-- Stop the whole run, naming the path, when the disk is full (ENOSPC or EDQUOT) anywhere in a song, in its child, its gate, its refusal file or the collector, never recording it as 1 song's refusal; an ordinary missing file stays that song's refusal, naming the file. Why: a full disk fails every later song alike.
-- Prove every external tool a publishing build runs, homr and git-filter-repo, by running it once before any song starts, and refuse the build naming the tool when it does not answer. Why: a variable naming a missing program passes a presence check, and every song then builds and fails its gate an hour later.
-- Fail fast in order of cost: preflight every song in seconds (decode, key, piano parts, tests, lint, control anchors), then the layout, then the gate as confirmation. Why: a defect visible in seconds must not wait hours.
-- Stop a song at its first refusal and let other songs continue; refuse a chain whose tests or controls fail before any build. Why: 1 song must not block the rest, and a failed check must never run on.
-- Start a heavy launch only while the CPU measured idle over the last second leaves a whole core free, 1 reading per second shared by every launch, never 1 blocking second per launch, and wait for that with a bound that names the idle share it gave up on; never judge it by the load average. Why: the cores are shared with other work, a run started on a saturated machine dies at its deadline while doing nothing wrong, and the load average counts waiting threads, reading 19 on 10 cores with 82% of the CPU idle.
-- Start 1 song worker per song up to the core count, split the cores among them as launch slots so heavy launches never exceed the cores, and report build time per song. Why: a worker count read from 1 load sample stays fixed for the whole build, and a load spike at start runs every song in series on an idle machine.
-- Lay out a song's original, favourite-tone and piano sheets at once, each in its own thread. Why: they share nothing but the build record, and renders asked for at the same time share 1 MuseScore launch.
-- Raster a render's chord ink once per first letter and size, from the first chord no other glyph crowds, and place every later chord of that letter and size by the same offset past its text box. Why: within 1 letter and size the offset varies by under 0.1 points, below the 0.4-point tolerance, and rastering each chord was most of a hard song's build.
-- Read each rendered PDF's chord lines once per version of the file. Why: 1 render was read 2 to 3 times by the checks that follow it.
-- Read a chord's ink from 1 render of its line's band, and find the characters near it by height in 1 sorted index of the page. Why: 1 render per chord and 1 pass over every character per chord made reading ink a third of a song's build.
-- Measure a size once per set of inputs: key each measurement on the full contents of the score archives it reads, the transpose options and the noted bars, and reuse it when finishing a size measured as a candidate, exporting only the measure positions the measurement reads. Why: every candidate was measured twice with identical inputs, and the natural-width PDF had no reader; on SaiLamCuaAnh alone the build went from 294 to 310 s to 258 s with every sheet pixel-identical.
-- Import each sheet once, with a style at no particular size, and give every candidate size an edited copy. Why: the import does not depend on size, and 1 import per size multiplied launches by the number of sizes.
-- Gate each song in its own child process when publishing, on its staged folder, and record a pass by each file's name within its song folder, so the publishing process finds the pass for the same bytes in the sheets repo; check the chord names, which every song shares, once per process. Why: a gate run by the 1 publishing process serialised every song's 20 to 220 s gate.
-- Build each song in its own child process, its report written to a file the parent reads, so a free slot takes the next song; publish 1 song at a time from the parent, and run planted-bug controls in parallel. Why: a fixed batch waits on its slowest song, publishing rewrites shared history, and a process pool's shared result queue stalled with 10 workers while every song had finished.
-- Stop a run the moment its collector ends early, whatever ended it: print the cause at once and kill every running song worker with every process it started. Why: a collector that stops while workers run otherwise waits hours for them, publishing nothing and saying nothing.
-- Build songs in the owner's priority order, kept in private `muse-spike`, then the rest by name, and publish from the 1 process that collects finished songs. Why: the songs wanted first arrive first, and 1 collector serialises publishing without a lock file.
-- Prove every pipeline change end to end on 1 song before a full run, and never change the code a running build loads. Why: each untested change landed mid-run and cost hours of builds.
+
+#### Keys and publishing
+
+- Digest source, code and style for each song's build and gate; skip unchanged songs. Why: adding 1 song or fixing 1 sheet type must not rebuild others.
+- Key caches by input contents, never names or paths. Why: imports from older code can refuse every layout.
+- Store embedded chord lists by name in published score styles. Why: build paths resolve only on their machine.
+- Publish songs immediately after gate passes. Why: finished songs owe readers nothing further.
+- Purge superseded sheet history once after last publication, never per song. Why: each purge serialises publishing through mirror clone, filter and aggressive repack.
+- Build songs in separate staging folders; copy into sheets repo only under publish lock. Why: publishing resets that repo and wipes concurrent builds there.
+
+#### MuseScore service
+
+- Serve every render and extension run through pooled fork `mscore --serve` processes, 1 persistent process per launch slot. Why: served rendering and seating match fresh-launch layout.
+- Restart pooled processes that die or exceed deadlines. Why: failed servers must release slots.
+
+| Operation | Cost |
+|---|---|
+| Launch startup | About 1 second |
+| Served render | About 0.2 second |
+| Server acquisition | Wait at most 1 second per check |
+| Acquisition limit | 3 job deadlines; machine fault names seconds waited |
+
+- Recheck free launch slots on every server wait. Why: failed jobs free slots while threads wait; checking only once starves waiters forever.
+- Preserve unmatched server output and include it with sampled stack in timeout messages. Why: idle input stacks expose lost or unmatched answers only through stray output.
+- Gather concurrent render requests into 1 request. Why: grouped renders share a pool turn.
+- Export WAV, MP3, FLAC and OGG through 1-off launches outside pool. Why: served MuseScore exits 1 on audio after PDF export, failing during busy publication.
+- Give every MuseScore process a build-owned temp folder removed at exit. Why: shared temp sockets connect to the owner's open app.
+- Require executable `MUSE_MSCORE` naming an installed MuseScoreLite copy with distinct bundle identifier. Why: macOS routes owner files to running servers sharing app identity.
+- Refuse unset or nonexecutable `MUSE_MSCORE`; exclude installed app itself. Why: official app lacks `--serve` and fails mid-song.
+- Run every MuseScore test against `MUSE_MSCORE`; fail when unset rather than skip. Why: path-based skips hide extension tests.
+- Fail every render in a raising job with its error; continue serving later requests. Why: uncaught batch errors leave flushing stuck and later renders waiting forever.
+- Delete launch logs only for seconds within launch duration when every conversion reads under launch folder; retain all others, especially owner sessions. Why: only pipeline conversions establish ownership.
+
+| Log measurement | Value |
+|---|---|
+| Accumulated launch logs, never pruned by MuseScore | 120 thousand |
+| Simultaneous launches | 8 |
+| Slowdown | 2.2 times |
+
+#### Failure scope and evidence
+
+- Stop runs on locked-Mac device faults; name cause and instruct unlocking Mac, never refuse individual songs. Why: login or lock windows deny every song the same session devices.
+
+| Tool | Locked-session fault |
+|---|---|
+| MuseScore | Window server denies pasteboard; aborts |
+| homr CoreML model | Cannot compute prediction |
+
+- Sample native MuseScore stack immediately at deadline, before killing; name sample file in timeout error. Why: killed hangs lose evidence needed to distinguish faults from load.
+- Print all thread stacks on SIGUSR1. Why: hung builds reveal waits without a root debugger.
+- Ignore SIGTTOU and SIGTTIN from build start, inherited by every child. Why: background terminal writes under `tostop` freeze all workers in state T until resumed.
+- Stop runs on tool startup failures in song children or collector, naming tool. Why: missing or broken tools fail every song alike.
+- Stop runs on ENOSPC or EDQUOT in songs, children, gates, refusal files or collector, naming path. Why: full disks fail every later song.
+- Keep ordinary missing files as song refusals naming file. Why: song faults must not stop other songs.
+- Run publishing tools homr and git-filter-repo once before songs; refuse build naming unresponsive tool. Why: presence checks accept missing executables and waste hours before gate failure.
+- Preflight decode, key, piano parts, tests, lint and control anchors in seconds, then layout, then confirmation gate. Why: cheap defects must fail before hours of work.
+- Stop songs at first refusal; continue other songs; refuse chains with failed tests or controls before building. Why: failed checks cannot run on; 1 song cannot block others.
+- Stop immediately when collector ends early, print cause, kill running song workers and all their children. Why: orphaned workers wait hours without publication or explanation.
+
+#### Scheduling and cost
+
+- Admit heavy launches only when last-second CPU idle leaves 1 core free, using 1 shared reading per second. Why: saturated machines cause deadlines despite correct work.
+- Bound CPU waits and name idle share on timeout; avoid per-launch blocking measurements and load average. Why: load counts waiting threads: 19 on 10 cores despite 82% idle CPU.
+- Start 1 worker per song up to core count; divide core-count launch slots among workers; report time per song. Why: startup load snapshots otherwise serialize all songs despite later idle CPU.
+- Lay out original, favourite-tone and piano sheets concurrently in separate threads. Why: only build record is shared; concurrent renders share 1 launch.
+- Raster chord ink once per first letter and size from an uncrowded chord; reuse offset from text box. Why: per-chord rastering dominates hard songs.
+
+| Ink measurement | Value |
+|---|---|
+| Same-letter, same-size offset variation | Under 0.1 points |
+| Tolerance | 0.4-point |
+| Repeated reading of 1 render | 2 to 3 times |
+| Per-chord raster and character scan | A third of song build |
+
+- Read rendered chord lines once per file version. Why: repeated checks share identical data.
+- Read chord ink from 1 raster of line band; find nearby characters by height in 1 sorted page index. Why: per-chord renders and full scans repeat work.
+- Key measurements on complete score archive contents, transpose options and noted bars; reuse candidates at finishing. Why: identical candidates need no duplicate measurement.
+- Export only measure positions consumed by measurement. Why: natural-width PDF has no reader.
+
+| Measurement case | Result |
+|---|---|
+| Candidate measurements without reuse | Twice with identical inputs |
+| SaiLamCuaAnh without reuse | 294 to 310 s |
+| SaiLamCuaAnh with reuse | 258 s; every sheet pixel-identical |
+
+- Import each sheet once with size-independent style; edit copies for candidate sizes. Why: importing per size multiplies launches.
+- Gate publishing songs in separate children against staged folders; record passes by filenames within song folders. Why: identical bytes retain passes after copying into sheets repo.
+- Check shared chord names once per process. Why: every song shares them.
+- Build each song in a child reporting through a file parent reads; assign next song to each free slot. Why: fixed batches wait for slowest song; shared result queues stall.
+- Publish serially from parent collector; run planted-bug controls concurrently. Why: publishing rewrites shared history.
+
+| Process measurement | Result |
+|---|---|
+| Gates in 1 publishing process | Serial 20 to 220 s per song |
+| Shared result queue | Stalls with 10 workers despite all songs finished |
+
+- Build private `muse-spike` priority order first, then remaining songs by name; publish from 1 collector. Why: wanted songs arrive first; collector serialises publishing without lock file.
+- Prove pipeline changes end to end on 1 song before full runs. Why: untested changes waste hours.
+- Never change code loaded by a running build. Cost: mid-run changes invalidate hours of builds.
+
+#### PDF text and ties
+
+- Rewrite ToUnicode U+00D0 entries to U+0110 at render collection in every PDF; compare letters without folding. Why: lyrics and titles contain no Icelandic eth.
+
+| Mapping | Effect |
+|---|---|
+| SF Pro Display | Capital Đ and Icelandic eth share 1 glyph |
+| Qt PDF writer | Records lower code point |
+| Printed Đ | Copies/searches as Ð without rewrite |
+| Folding comparison | Hides error |
+
+- Verify adjacent halves of every tie in every final played order, for every source kind; name failing bar. Why: ties across jumps or repeats make MuseScore unroll fail without reason after layout.
 
 ## Jumps
-- Carry every jump a sheet prints as 1 model: a target (the start for D.C., or a segno by its label, `segno` when the sheet numbers none) and an end (at the coda, at Fine, or at the score's end); a segno carries its label and a Fine its bar. Why: these sheets print D.C. al Fine, D.S. al Fine and 2 numbered segnos, each jump naming 1, and a model of 1 segno and 1 ending plays them wrong.
-- Walk the played order once, in 1 function every reader shares: the decoder's check, the final score's route and the tie-route check. Why: 2 walkers each knew 1 segno and no D.C., and 2 copies of 1 route drift.
-- Write each jump as MuseScore's own `Jump` naming its target label (`start` for D.C.) and its end (`playUntil` `coda` or `fine`, or none to the end), each segno as a `Marker` with its own label, and Fine as the `fine` marker. Why: MuseScore plays every such jump by its labels, proven on 2 labelled segnos and D.C. al Fine.
 
-- Correct a writer's slip from `corrections.json` in the song's own source folder, after decoding: each entry names its song, bar, kind and evidence. A `sign` entry adds a coda or Fine he meant and never printed, written invisible so it plays while the page prints as the source does; a `chord-onset` entry moves the bar's chord at `index` to `onset` quarters, for a chord typed on the wrong beat. A folder without the file corrects nothing, as a folder without `titles.json` holds no audio song. Why: the writer wrote by ear in a rush and never replayed his files, and each slip is listed with its evidence.
+- Model every jump with target and end; carry segno labels and Fine bars. Why: D.C. al Fine, D.S. al Fine and 2 numbered segnos need distinct routes.
+
+| Field | Values |
+|---|---|
+| Target | Start for D.C.; labelled segno, `segno` when unnumbered |
+| End | Coda, Fine or score end |
+| `Jump` target | Target label; `start` for D.C. |
+| `Jump` end | `playUntil` `coda` or `fine`; none for score end |
+| Segno | `Marker` with own label |
+| Fine | `fine` marker |
+
+- Share 1 played-order walker among decoder check, final route and tie-route check. Why: separate walkers drift; 1-segno models lacking D.C. misplay routes.
+- Write jumps and markers with MuseScore's labelled elements above. Why: playback follows labels, verified on 2 labelled segnos and D.C. al Fine.
+- Apply source-folder `corrections.json` after decoding, requiring song, bar, kind and evidence per entry. Why: rushed, unreplayed writing by ear needs evidenced corrections.
+
+| Entry | Effect |
+|---|---|
+| `sign` | Add intended unprinted coda or Fine invisibly; playback corrects while print matches source |
+| `chord-onset` | Move bar chord at `index` to `onset` quarters for wrong-beat typing |
+| Missing `corrections.json` | No corrections, as missing `titles.json` means no audio song |
 
 ## MuseScore Studio exports
-- Read a staff as a second staff WHEN its bar lines fall where the staff above has them. Why: some lines print an extra part and others do not.
-- Read a mid-song key or time change from signs beside no note. Why: these songs change key late.
-- Read 2 segno signs as target then jump, and 2 coda signs as jump then target. Why: these sheets print bare signs without words.
-- Cross-check every export with homr, as every other source. Why: a vector read and an image read share no failure.
+
+- Read second staves WHEN their barlines align with staff above. Why: extra parts print on only some lines.
+- Read mid-song key or time changes from signs beside no note. Why: songs change key late.
+- Read paired segnos as target then jump, paired codas as jump then target. Why: sheets print bare signs without words.
+- Cross-check every export with homr, like every source. Why: vector and image reads share no failure.
 
 ## Song file
-- Extract each source once into 1 JSON song file in private `muse-spike`, holding musical facts such as beats and no PDF positions, verified at extraction. Why: every later stage then needs only this file, so a decoder change rebuilds nothing.
-- Apply a correction by editing the song file. Why: a fix to the music has 1 home and its own history.
-- Key a build on the song file, the style and the code that can shape a sheet, derived as the import closure of the modules that write it and the extension it installs, never a hand-kept list of exclusions. Why: a change that cannot alter a sheet must not rebuild it, and a hand list rots: it keyed sheets on the status reporter while excluding a module every sheet had come to use.
+
+- Extract source once into verified JSON in private `muse-spike`, holding beats and other musical facts without PDF positions. Why: later stages need only song file; decoder changes rebuild nothing.
+- Edit song file for music corrections. Why: each fix has 1 home and history.
+- Key builds on song file, style, writer-module import closure and installed extension, excluding no module by hand. Why: only code shaping sheets must trigger builds; manual exclusions rot.
+
+| Manual key error | Consequence |
+|---|---|
+| Included status reporter | Irrelevant changes rebuild sheets |
+| Excluded module used by every sheet | Relevant changes fail to rebuild |
 
 ## Calculated layout
-- Measure each sheet once per candidate size, all sizes in 1 MuseScore job, with the page so wide and the last line so unjustified that every bar prints at its natural width, and run the extension on that render in its measure mode, which writes back through a score tag the share each bar must grow to hold its chords apart by the clear gap; a beat-1 chord's need is its distance from the barline, past any sign there, plus its own room, before the next chord's share of the bar, while a later chord sits at a share of its bar. Why: natural widths and chord needs predict line breaks, so lines are planned in code rather than found by trial renders, and a sign's fixed room read as a share asks a narrow bar to grow a hundredfold.
-- Balance a sheet's lines over its pages from the final render, after seating and after every line-gap change, and lay it out again until the page breaks hold; refuse a size whose printed pages differ from the balanced split of their own line heights. Why: seating, raised texts and a wider line gap make lines taller after the first balance, and a line pushed past the page's end lands alone on a page of its own. The gate judges every published PDF the same way, from the line starts its own bar numbers print.
-- Judge a sheet's line rules in the layout's final checks with the gate's own functions, the tie over a line end and, in strict mode, even empty bars among them, so a size the gate would refuse is refused there and the next size tried. Why: a rule only the gate knows blocks the whole song after its size was chosen.
-- Plan each section's line breaks in code as 1 optimal search over every break: fewest lines first, then the most even fill to 93% of a line's width, with a cost on a lone bar and on a 2-bar line, never a break after a tied bar, never a line opening on a bar without a chord unless the source itself opens a line on that chordless bar, and on a piano sheet a mark bar joined to the label block after it; budget each bar at its natural width grown by its chord share and each empty bar at the widest empty bar of its line, and choose the size from the plan. Why: every line rule holds by construction, where greedy packing needed a repair for each rule, and code decides in milliseconds; a chordless bar the engraver chose to open a line on reads as the original does.
-- Judge a line's width as the sum of each bar's own chord-widened width, its empty bars evened to the widest of them, in both modes. Why: the empty bars of a line widen together to hold their chords, so the plan budgets what prints.
-- Change line starts only through the plan: when a render shows a line wrapped, or after seating still holds chords closer than the clear gap or ink past the margin, grow the width estimate of that line's bars and plan again (for a crowded line, only its bars whose own chords need more room than their notes give, when it has any), so every line rule holds on every pass; text overlapping text is never a width fault, and the final checks refuse it with its own reason. Why: moving 1 bar by hand strands lone bars that no rule sees, and growing a dense bar for its neighbour's chords inflates it until it stands alone.
-- Finish a sheet's candidate sizes 1 at a time, fewest planned lines first and ties in their order, skip a size not yet started, and stop a running size at its next plan, once its lines cannot beat the best finished, and keep the fewest finished lines with ties to the size earlier in their order; a plan's line count bounds its finished count from below, so the size likeliest to win finishes first and stops the rest early, and the choice is the one finishing every size in order would make. Why: songs already fill every core, so sizes finished side by side only add work the stop would have spared; measured on all 25 songs, 113 sizes finished instead of 193 and the run took 2,126 s instead of 2,466 s with every sheet identical.
-- Keep replanning a size while its overflowing bars still reach a new low, and refuse it only after 6 plans in a row bring none, or when no untried plan remains, naming which. Why: a fixed count of plans refused a sheet that went from 30 overflowing bars to 3 and was still falling, so it printed a size smaller than it needed.
-- Turn off automatic placement for every chord symbol and jump sign. Why: placed chords then never set a bar's width, and nothing moves what code placed.
-- Fit and seat chords inside MuseScore with the pipeline's own extension, run through `--extension`, laying the score out again after each change in the same process: it widens through `userStretch` each bar whose chords lack the clear gap to the next chord, never a bar alone on its line, which already spans the line, makes no beat-1 chord correction farther than 10 staff spaces, a bound no measured chord nears, leaving such a chord to the final checks, evens a line's empty bars to its widest, moves every beat-1 chord to its barline or line start, starts a line's first chord after any sign there, lifts each line's chords on 1 baseline only as far as its notes, tuplet brackets, slurs, ties and voltas require, every slur and tie wherever it sits and a volta or other spanner only within 10 staff spaces of its own line, since MuseScore never moves a volta clear of chords placed by hand and its number otherwise prints on them, never over the clef and signatures opening the line, which no chord sits over, and raises any cue, mark or tempo the chord row would touch to sit above the chords and above any text already raised over the same span, so texts stack rather than overprint. Why: 1 launch measures and places what render-and-parse took dozens of launches to approach.
-- Even a line's empty bars from each fresh render, toward the line's mean in both directions, with the gate's own measure of a bar: after the clef, key and time signature, never after a sign, which moves only where the first chord starts. Why: the extension's own layout differs from the print, and evening from it left bars several points apart.
-- Leave a bar's width to its notes and the evening, never to its chord text: a line whose chords still crowd, or print merged, goes back to the plan for fewer bars. Why: chord text never sets a bar's width, on any sheet.
-- After the seating rounds, measure the latest render and correct it until every chord sits on target and every line's empty bars pass the final checks' own evenness judgement; end on a measured render that matches the file, never on a correction left unrendered. Judge no render older than its score file: wherever a render is measured or returned, a file written after it is rendered again first. Why: a stretch set after the last seating moves chords off their barlines, and a file changed after its last render is judged on a print that is not its own.
-- Judge every seating round on a fresh render of the saved score, never on a PDF the extension writes from inside its own launch. Why: the layout inside the launch differs from the one MuseScore gives the saved file, so a round judged in-launch reads seated while the printed chord sits 3 spaces off.
-- Refuse a sign box crossing a barline into a bar the score holds no target in, and grow the reach by how far it crosses, as for a box over a word. Why: a jump's box over the next bar breaks its own rule even where no chord sits under it to report it.
-- Grow the reach a sign's box keeps cues from, passed to the extension as a score tag, by the overlap a fresh render measures between any sign box and a word, and seat again until none remains. Why: the extension reads a cue beside a line-opening sign several points from where it prints, and a wider line gap never parts 2 things on 1 line.
-- Move a sign the extension shifts sideways only after taking it out of automatic placement at the very height automatic placement gave it. Why: moved with automatic placement on, it stacks above any cue it now meets, and a fixed height lands it on chords.
-- Measure where a sign stops taking room 1 way for both the chord seating and the touch check: the further of its drawn box and its glyph's printed extent, with a clearance that holds a chord letter's side bearing. Why: 2 definitions put a chord exactly where 1 check wants and the other refuses, and every size then fails.
-- Seat a chord after or before a sign by the sign's drawn box alone, never by the grown reach, and leave the rest to the measured chord corrections. Why: the reach grows for any word a box still covers anywhere, and chords placed by it drift 30 points past their target.
-- Pass the clear gap in staff spaces, and each chord's measured offset between its text box and its ink, to the extension through score tags, and run it again until the ink sits on target. Why: the gap has 1 home in the code, and the extension sees text boxes while the gate judges ink.
-- Read a chord's ink from its own letters alone: black ink only, and where any other character's box enters the window, the side bearing its first letter shows on the PDF's uncrowded chords. Why: a key signature's sharp beside a chord set low, or a line-opening sign's red or blue box, reads as the chord's first ink, and a music font's boxes are too tall to mask it, so every correction chases a phantom.
-- Scale each chord's next correction by how far its last correction actually moved its ink, once a round has measured that response. Why: a chord whose ink answers a correction more or less than asked overshoots and flips side every round.
-- Add a measured offset to a chord's correction only within 5 staff spaces, and ignore a larger one. Why: a line's opening read by the extension and by the check differs by up to about 3 spaces, while a chord paired with the wrong score chord sits a chord's distance off, and feeding that back pushes it onto its neighbour.
-- Report a chord the score holds and the print lacks as a final-check problem that refuses the size, never as an error that ends the song. Why: a chord pushed off the page is 1 layout's fault, and the next size can hold it.
-- Widen the gap between lines in steps and lay the sheet out again when its final checks find text on text, a sign's box over a word included, up to a gap 20 staff spaces past the base, before refusing the size; never stop after a fixed number of steps. Why: chords placed by code take no room MuseScore reserves, so text below 1 line can reach the next line's chords.
-- Count as text on text a cue below 1 line and a cue above the next that share a stretch of the page closer than 2 staff spaces, each owned by its line through the score's own placement, never guessed from the page. Why: 2 cues that close at 1 height read as 1 doubled cue, and only the score says which line each belongs to.
-- Tie a printed span to a cue only when its words are whole, consecutive words of that cue, and keep a span that fits cues of both lines on both sides, so a cue printed on both lines is still found beside its twin. Why: a substring tie let a chord's letter `A` count as a word of `BASS IN`, so a line's own cue read as crowding the line above at every line gap, and each such size widened the gap 10 times before refusing.
-- Refuse a size whose fitting plan breaks a line rule before seating it, never after. Why: seating is the dearest step and a broken line rule refuses the size whatever seating does; measured on all 25 songs every chosen sheet stays identical, and the slowest song alone drops from 619 s to 468 s.
-- Judge crowding, chord collisions and text on text only on a seated layout, never on a plan or a wrap correction. Why: unseated chords collide by construction, so an earlier check refuses every layout.
-- Fail a measurement that cannot read what it measures, never return a neutral value in its place. Why: a zero chord need packed 12 bars on 1 line and read as a seating fault.
-- Replace a pooled served MuseScore started before the extension a job names was installed, and install the extension once in the build process before any song worker starts a server. Why: a served MuseScore reads its extensions only at start, so a server started before a fresh install refuses every extension job with `failed convert`; the pool check holds for every entry point, the early install saves the restarts.
-- Install the extension from the code repo into MuseScoreLite's extensions folder in `~/mslite/extensions` under a name and address carrying a digest of its own bytes, and run it by that address. Why: a build must not depend on a hand-installed copy, and 2 runs of different versions, such as planted-bug controls, must never share 1 installed copy.
 
-- Never carry a bar's learned width growth from 1 candidate size to another. Cost: measured on all 25 songs it halved the build time but printed 13 sheets longer and 3 shorter, because a bar that grows at 1 size is widened at sizes where it fit.
+#### Measurement and planning
+
+- Measure once per candidate size, all sizes in 1 MuseScore job, with wide page and unjustified last line yielding natural widths. Why: measured widths predict line breaks without trial renders.
+- Run extension measure mode on natural render; return each bar's growth share through score tag to meet clear chord gap. Why: chord needs belong in plan.
+
+| Chord | Required room |
+|---|---|
+| Beat-1 | Distance from barline past signs, plus own room, before next chord's share |
+| Later | Share of bar |
+| Sign | Fixed room, never width share; share interpretation grows narrow bars a hundredfold |
+
+- Balance pages from final rendered line heights after seating and every line-gap change; repeat layout until page breaks hold. Why: raised text and gaps increase heights, stranding overflow lines alone.
+- Refuse sizes whose printed pages differ from balanced split; gate PDFs through same judgement using printed bar-number line starts. Why: final pages must match their own heights.
+- Apply gate functions in final checks, including line-end ties and strict-mode even empty bars; try next size on refusal. Why: gate-only rules otherwise block whole songs after size choice.
+- Search every section break optimally in code; choose size from plan using following rules. Why: rules hold by construction in milliseconds, avoiding greedy repair.
+
+| Plan component | Rule |
+|---|---|
+| Objective | Fewest lines, then most even fill to 93% width |
+| Penalties | Lone bar and 2-bar lines |
+| Tie | No break after tied bar |
+| Chordless opening | Only where source opens on same chordless bar |
+| Piano mark bar | Join following label block |
+| Bar budget | Natural width grown by chord share |
+| Empty bars | Widest empty bar on line |
+
+- Sum chord-widened bar widths with empty bars evened to widest in both modes. Why: plans must budget actual printed width.
+- Change line starts only through replanning after measured wraps, seated crowding or ink past margin. Why: moving individual bars strands lone bars outside rule checks.
+- Grow width estimates for affected line bars; for crowded lines, grow only chord-needy bars when any exist. Why: widening dense bars for neighbours' chords inflates them into lone lines.
+- Refuse text overlap with its own final-check reason, never as width fault. Why: line width cannot fix text ownership or height.
+- Finish sizes serially by fewest planned lines, ties in size order; retain fewest finished lines, ties in original order. Why: songs already fill cores; concurrent sizes waste work.
+- Skip unstarted sizes and stop running sizes at next plan once line counts cannot beat best finished candidate. Why: planned counts bound finished counts below, preserving exhaustive ordered choice.
+
+| All 25 songs | Exhaustive sizes | Bounded sizes |
+|---|---|---|
+| Finished sizes | 193 | 113 |
+| Run time | 2,466 s | 2,126 s |
+| Sheets | Identical | Identical |
+
+- Replan while overflowing bars reach new lows; refuse after 6 nonimproving plans or exhausted untried plans, naming cause. Why: fixed limits reject improving layouts, choosing unnecessarily small sizes.
+
+Overflow control: 30 bars falls to 3 and still improves.
+
+#### Extension seating
+
+- Disable automatic placement for all chord symbols and jump signs. Why: chords must not set widths; code placements must hold.
+- Fit and seat through pipeline extension `--extension`, recomputing layout after changes within same process. Why: 1 launch replaces dozens of render-and-parse attempts.
+- Apply extension operations in following table. Why: seating must preserve clearances and line structure.
+
+| Operation | Bounds and placement |
+|---|---|
+| Widen through `userStretch` | Bars lacking next-chord gap; exclude lone bars already spanning line |
+| Correct beat-1 chords | Move to barline or line start; refuse corrections beyond 10 staff spaces through final checks; measured chords never approach bound |
+| Even empty bars | Match widest on line |
+| Start first chord | After opening sign |
+| Lift chord row | 1 baseline; only above notes, tuplet brackets, slurs, ties and voltas |
+| Slur and tie obstacles | Wherever located |
+| Volta and other spanners | Only within 10 staff spaces of own line; MuseScore leaves volta numbers on manually placed chords |
+| Opening clef and signatures | Exclude from lift obstacles; no chord sits above them |
+| Cue, mark, tempo | Raise touched text above chords and already raised text sharing span; stack without overprint |
+
+- Even empty bars toward line mean in both directions from each fresh render, using gate measure after clef, key and time signature. Why: extension layout leaves printed bars several points apart.
+- Exclude signs from bar-width measure. Why: signs move only first-chord start.
+- Leave bar widths to notes and evening; replan fewer bars for remaining crowded or merged chords. Why: chord text must never determine width.
+- Measure and correct latest render until chords hit targets and empty bars pass final evenness; finish with matching measured render. Why: stretches after seating move chords off barlines.
+- Render again before measuring or returning whenever score file is newer than render. Why: changed files require their own print evidence.
+- Judge seating rounds from fresh renders of saved scores, never extension PDFs from same launch. Why: in-launch seating can print 3 spaces off on reload.
+
+#### Signs and ink
+
+- Refuse sign boxes crossing into bars without score targets; grow reach by measured crossing, as for word overlaps. Why: jump boxes break bar boundaries even without nearby chords.
+- Grow sign reach score tags by fresh-render box/word overlap; reseat until clear. Why: extension cue positions differ by several points; wider line gaps cannot separate same-line objects.
+- Freeze signs at automatic height before disabling automatic placement and shifting sideways. Why: active placement stacks signs over cues; fixed arbitrary heights hit chords.
+- Share sign room definition across seating and touch checks: farther of drawn box and printed glyph, with chord-letter side-bearing clearance. Why: conflicting edges make every size fail.
+- Seat chords beside signs using drawn box alone, never grown reach; finish through measured corrections. Why: global word-driven reach pushes chords 30 points past target.
+- Pass clear gap in staff spaces and each chord's text-box-to-ink offset through score tags; rerun until ink hits target. Why: gap has 1 code home; extension measures boxes, gate judges ink.
+- Read only black ink of chord letters, using first-letter side bearing from uncrowded PDF chords when another character box enters window. Why: foreign ink causes false corrections.
+
+| False ink source | Failure |
+|---|---|
+| Key-signature sharp beside low chord | Reads as chord's first ink |
+| Red or blue opening-sign box | Reads as chord's first ink |
+| Music-font character boxes | Too tall to mask foreign ink reliably |
+
+- Scale next chord correction by measured ink response to last correction. Why: overresponsive or underresponsive ink otherwise overshoots and flips sides.
+- Apply measured correction offsets only within 5 staff spaces; ignore larger offsets. Why: wrongly paired chords shift onto neighbours.
+
+| Offset source | Scale |
+|---|---|
+| Extension versus check line opening | Up to about 3 spaces |
+| Wrongly paired score chord | A chord's distance |
+
+- Refuse size through final checks for score chords missing in print, retaining song for other sizes. Why: off-page chords fault 1 layout; next size can fit.
+
+#### Crowding and refusal
+
+- Widen line gaps stepwise on final text collisions, including sign boxes over words; retry layout up to base plus 20 staff spaces. Why: manually placed chords reserve no room; neighbouring lines can collide.
+- Never stop line-gap retries after a fixed step count. Cost: required spacing depends on measured collision.
+- Count opposing cues within 2 staff spaces over shared page span as text collisions; assign lines from score placement. Why: nearby cues read doubled; page guesses cannot establish ownership.
+- Match printed spans only to whole consecutive cue words; retain ambiguous matches on both lines. Why: repeated cues must remain detectable beside twins.
+
+| Substring error | Measured cost |
+|---|---|
+| Chord `A` matched inside `BASS IN` | Own cue falsely crowds preceding line at every gap |
+| Each affected size | Widens gap 10 times before refusal |
+
+- Refuse fitting plans breaking line rules before seating. Why: seating is dearest and cannot repair a broken line rule.
+
+| Early refusal measurement | Result |
+|---|---|
+| Corpus | All 25 songs |
+| Chosen sheets | Identical |
+| Slowest song | 619 s to 468 s |
+
+- Judge crowding, chord collisions and text collisions only after seating, never on plans or wrap corrections. Why: unseated chords collide by construction.
+- Fail unreadable measurements instead of returning neutral values. Why: zero chord need packs 12 bars onto 1 line, masquerading as seating failure.
+
+#### Extension installation
+
+- Install extension once before workers start servers; replace any pooled server older than extension named by job, at every entry point. Why: servers read extensions only at startup; stale ones return `failed convert`.
+- Install code-repo extension into MuseScoreLite `~/mslite/extensions` using name and address containing its byte digest; run that address. Why: builds need reproducible installs; 2 versions, including planted controls, cannot share copies.
+- Never carry learned bar-width growth across candidate sizes. Cost: growth at 1 size wrongly widens bars fitting another.
+
+| Cross-size growth measurement | Result |
+|---|---|
+| Corpus | All 25 songs |
+| Build time | Halved |
+| Sheets longer | 13 |
+| Sheets shorter | 3 |
 
 ## Measured MuseScore behaviour
-- Rewrite every Expression an import produces as staff text with the same placement, before any layout. Why: MuseScore imports italic-only words as an Expression and sets all expressions under a staff on 1 row without avoiding each other, so a long cue overprints a later one.
-- MuseScore needs the login session's window server: launched from a shell outside it, such as a terminal multiplexer whose server outlived a restart, it aborts on every file with `PasteBoard: Error creating pasteboard ... [-4960]`, and even `open -a` refuses there with `kLSNoExecutableErr`, so a build runs only from a shell started inside the logged-in session.
-- `mscore -j` loads every score of a job file in 1 process; an entry takes a list of outputs and a `transpose` object, and upstream keeps nothing running between jobs; the fork's `--serve` reads 1 job per line of standard input and stays running.
-- `mscore --extension <uri>` runs an installed extension on each loaded score before it is written; the extension reads every element's page position and box, moves offsets, and sees the layout redone after `endCmd`.
-- An extension receives the plugin API's score functions and no process API: `writeScore` exports only the score it was launched with, `readScore` with its noninteractive flag is not implemented and returns nothing, and `newQProcess` is undefined; 1 extension run therefore serves 1 score, and upstream offers no way to keep 1 process serving many.
-- The layout an extension sees after its own changes differs from the layout of the same saved score on a fresh load: a chord seated in the launch can print several spaces elsewhere, so only a fresh render is evidence.
-- A chord symbol with automatic placement widens its bar to fit its name, whatever `minHarmonyDistance` and `harmonyHarmonyDistance` say; with automatic placement off it never does, and nothing lifts it clear of cues, brackets or voltas.
-- A page 200 inches wide with `lastSystemFillLimit` 1 prints a song on 1 line at natural bar widths; a page of ordinary width stretches every bar to fill its line.
-- A bar's `stretch` only widens it: a bar a repeat barline or another fixed element holds wide never narrows.
-- A score tag (`metaTag`) carries values both ways between the pipeline and its extension: `curScore.metaTag` reads 1 and `setMetaTag` writes 1 into the saved file.
-- A bar's `userStretch` is writable from the extension and lays out again after `endCmd`.
-- Automatic placement widens a bar for its chords with less than the clear gap: a natural render with it on still printed 29 chord collisions, so the pipeline sets chord room itself.
-- Chords that overlap in a render merge into 1 text span in the PDF, so chord names are never counted from the spans of a render whose chords can overlap.
-- The extension sees a chord's text box and the gate judges its ink; the 2 differ by up to about 0.5 point a chord, so each chord's offset is measured after 1 run and passed back.
-- Some chords at a line start move several times the distance their offset asks, so a correction computed from 1 fixed scale overshoots.
-- Lines are grouped by page and height; grouping by height alone merges the first lines of 2 pages.
-- A line's first chord starts after the clef, the key and any sign printed there; a start-repeat barline does not move it.
+
+- Rewrite imported Expression elements as staff text with unchanged placement before layout. Why: italic-only Expressions share 1 below-staff row without avoidance, overprinting later cues.
+- Run builds only from shells started inside logged-in session. Why: MuseScore requires login window server.
+
+| Mechanism | Measured behaviour |
+|---|---|
+| Shell outside login session | Every file aborts with `PasteBoard: Error creating pasteboard ... [-4960]` |
+| Multiplexer surviving restart | Can retain invalid session |
+| `open -a` outside session | Refuses with `kLSNoExecutableErr` |
+| `mscore -j` | Loads all job scores in 1 process; entries accept output lists and `transpose` object; upstream exits between jobs |
+| Fork `--serve` | Reads 1 job per standard-input line; stays running |
+| `mscore --extension <uri>` | Runs installed extension on each loaded score before writing; exposes page positions, boxes and offsets; relayout after `endCmd` |
+| Plugin API | Score functions only; no process API |
+| `writeScore` | Exports only launched score |
+| `readScore` noninteractive flag | Unimplemented; returns nothing |
+| `newQProcess` | Undefined |
+| Extension scope | 1 run serves 1 score; upstream cannot persist 1 process across many |
+| Layout after extension changes | Differs on fresh load; seated chord can print several spaces away; only fresh render proves placement |
+| Automatic chord placement | Widens bars for names regardless of `minHarmonyDistance` and `harmonyHarmonyDistance` |
+| Disabled chord placement | Never widens bars; no automatic clearance from cues, brackets or voltas |
+| Natural-width page | 200 inches wide, `lastSystemFillLimit` 1: whole song on 1 line |
+| Ordinary-width page | Stretches every bar to fill line |
+| `stretch` | Only widens; repeat barlines and fixed elements prevent narrowing |
+| Score tag (`metaTag`) | Bidirectional; `curScore.metaTag` reads, `setMetaTag` saves |
+| `userStretch` | Extension-writable; relayout after `endCmd` |
+| Automatic chord gap | Less than required; natural render still has 29 collisions; pipeline sets room |
+| Overlapping chords | Merge into 1 PDF text span; spans cannot count chord names before separation |
+| Text box versus ink | Differ by up to about 0.5 point per chord; measure after 1 run and return offset |
+| Line-opening correction | Some chords move several times requested offset; fixed scale overshoots |
+| Line grouping | Page and height; height alone merges first lines of 2 pages |
+| First chord | After clef, key and opening signs; start-repeat barline does not move it |
 
 ## Class mechanisms
-- Measure a print only beside positions drawn in the same load of its score: draw a PDF and its measure positions in 1 job, keep a published PDF's positions stamped with that PDF's digest, and let the gate refuse a PDF whose stamp does not match rather than render it again. Why: 2 renders of 1 file place bars up to a point apart, which accuses correct sheets.
-- Judge a sheet in the layout with the gate's own checks: 1 function per rule (line rules, paper size, ink at the edge, short-line share, page balance) that both call, the layout on its plan and its final render, the gate on the published file. Why: a rule only the gate knows lets the layout finish a sheet the gate then refuses, and 2 copies of 1 rule drift.
-- Read which rows and columns of a page hold ink through 1 reader, at 1 ink level, and refuse a blank page wherever a line's height is read from its ink. Why: 4 copies of 1 reading drift in threshold and stride, and a blank page has no first ink row.
-- Build for the newest release of every app, tool and dependency the machine runs, and write no version number in any doc or code: nothing names, pins or branches on a version. Why: every app, the code and its dependencies are kept at their newest release, so a written version is stale the day it lands.
-- Define each fact once: SMuFL code points and geometry shared by readers live in 1 module, and a test refuses a constant name defined in 2 modules unless it is listed as 2 distinct facts. Why: 2 copies of 1 fact drift apart silently.
-- Compare every word in a source's text layer with the decoded score in preflight, excluding only credit words, chord fragments and jump words. Why: a lost cue passes every check built on the decoder's own reading.
-- Check every planted-bug anchor in preflight, in seconds, before any control or build runs. Why: a stale control must not stop a chain late.
-- Refuse a push on the whole suite, leaving out only the source tests when the private inputs are not named, never a hand-picked list of test files. Why: a list of 2 files let a broken layout test reach the remote while every named file passed.
-- Run the fast suite a 2nd time in print mode on every push, and let every test that depends on the mode state which mode's rule it asserts. Why: a mode no build uses rots unseen, and a test reading the mode from the environment changes verdict with the machine.
-- Mark every test that drives MuseScore itself, and run a planted-bug control against the fast tests alone unless it plants in code only MuseScore runs. Why: the MuseScore tests take minutes, and every control paying for them made the controls take hours.
-- Refuse ink past any edge of the page in the layout's own checks, not only past the right margin. Why: text raised above the first line left the page at the top and passed every vector check.
-- Tie a saved layout to a digest of the layout code and style, never a hand-raised number. Why: a forgotten bump republishes a stale sheet.
-- Write a trial build's records to its own folder named in `MUSE_BUILD_STATE`, never the published sheets' records. Why: a trial into a scratch sheets repo otherwise rewrites the records `muse.status` judges the published sheets by.
-- Brief every Codex lane that writes `muse` tests with the gate's 2 recurring refusals and their only accepted shapes: a test fake is a small typed class or plain function, never a `unittest.mock` object with attributes assigned after construction (vulture refuses them) or built from constructor keywords (the type checker refuses them); a docstring carries exactly the sections ruff's help names. Why: lanes write both shapes every time they are not told, and each costs a gate round.
-- Report published state only from `muse.status`, which reads the private repo's HEAD and the build records, judging each record against the key its own writer derives and only the files it delivers into a song's folder. Why: a state recalled from a run is not a state checked.
+
+#### Shared measurements and rules
+
+- Draw PDF and measure positions in 1 score-load job; stamp published positions with PDF digest; refuse mismatches without rerendering. Why: separate renders falsely accuse correct sheets.
+
+| Position comparison | Measured variation |
+|---|---|
+| 2 renders of 1 file | Up to 1 point between bar positions |
+
+- Share 1 function per rule between layout plans, final renders and published-file gate. Why: gate-only rules reject finished layouts; copies drift.
+
+| Shared rule | Scope |
+|---|---|
+| Line rules | Plan and print |
+| Paper size | Plan and print |
+| Ink at edge | Print |
+| Short-line share | Plan and print |
+| Page balance | Plan and print |
+
+- Read ink rows and columns through 1 reader at 1 ink level; refuse blank pages wherever ink determines line height. Why: 4 readers drift in threshold and stride; blank pages lack first ink row.
+- Build against newest apps, tools and dependencies; write, pin or branch on no versions in docs or code. Why: machine keeps newest releases; recorded versions become stale.
+- Define shared SMuFL code points and geometry in 1 module; test duplicate constant names unless declared 2 distinct facts. Why: duplicate facts drift silently.
+- Compare source text-layer words with decoded score in preflight, excluding only credits, chord fragments and jump words. Why: decoder-derived checks cannot detect lost cues.
+- Check planted-bug anchors during seconds-long preflight before controls or builds. Why: stale controls must fail early.
+- Refuse ink beyond every page edge in layout checks, including top and non-right edges. Why: raised text can leave page while passing vector checks.
+- Digest layout code and style for saved layouts, never hand-raised numbers. Why: forgotten bumps republish stale sheets.
+
+#### Tests and state
+
+- Gate pushes on whole suite; omit only source tests when private inputs are unnamed. Why: hand-picked 2-file suites let broken layout tests reach remote.
+- Run fast suite a 2nd time in print mode on every push; state asserted mode in mode-dependent tests. Why: unused modes rot; environment-derived assertions vary by machine.
+- Mark MuseScore-driven tests; run controls on fast tests unless planted code runs only in MuseScore. Why: minute-long MuseScore tests make repeated controls take hours.
+- Write trial records only under own `MUSE_BUILD_STATE` folder. Why: scratch-sheet builds otherwise overwrite published records judged by `muse.status`.
+- Brief Codex lanes writing `muse` tests on 2 recurring gate refusals and accepted forms below. Why: untold lanes repeat both errors, costing a gate round each.
+
+| Subject | Accepted | Refused |
+|---|---|---|
+| Test fake | Small typed class or plain function | `unittest.mock` with attributes assigned after construction: vulture; constructor keywords: type checker |
+| Docstring | Exactly sections named by ruff help | Other section shapes |
+
+- Report publication only through `muse.status`, reading private HEAD and build records against writer-derived keys and delivered song-folder files. Why: recalled runs do not prove current state.
 
 ## Dependencies
-- PyMuPDF: reads every glyph with its code, font and position, every vector path, and renders pages for the ink checks. Its required layout and LLM engines (`pymupdf-layout`, `pymupdf4llm`, onnxruntime) serve nothing here and would hold Python at the newest release onnxruntime ships for, so `setup.sh` installs PyMuPDF without them through the override file `tools/unused-deps.txt`, and a test proves the core reads glyphs and paths and renders with onnxruntime absent. Trigger to revisit: PyMuPDF needing an engine for what the pipeline calls, which the test reports. Rejected: pypdfium2, measured on all 25 sources: its text layer drops 444 printed glyphs, 92% of them within 6 points of an identical glyph, which in music are real stacked noteheads and repeated beam and flag glyphs, and it offers no other per-glyph position; pdfplumber, built on `pdfminer.six`, whose releases fall outside the maintenance window; poppler text output, which has no path data. Maintenance: active.
-- MuseScoreLite, the owner's build of MuseScore 4 from the sibling repos `mslite` (code) and `mslite-doc` (docs): upstream's newest release plus the `--serve` mode the pipeline runs on, keeping the extension runner and the PDF, measure position, MIDI, MusicXML and MuseScore file exports the pipeline asks for; import, transposition, export, and every file the pipeline publishes. Maintenance: active.
-- homr: independent cross-check only. Rejected as reader: returns no chords or text. Maintenance: active. It installs with its `cpu` extra, which carries the onnxruntime engine its plain install omits, and fetches its models once with `homr --init`; a plain install imports nothing.
-- Rejected: Audiveris, 53 of 62 bars exact on the comparison page and no chords. Rejected: oemer, unmaintained. Rejected: PDFtoMusic Pro, paid and unneeded.
 
-- psutil: measures idle CPU for the launch gate. Rejected: the load average, which counts waiting threads; parsing `top`, a hand-roll of what psutil owns. Maintenance: its repository commits each week and it is the standard Python reader of system load, though releases are far apart; trigger to revisit: the repository is archived.
-- Python and every dependency at their newest releases, resolved fresh from the manifest by `setup.sh`, which takes the newest Python every dependency installs on; no version is written down or pinned anywhere. Why: the machine updates every app often, and a written version only goes stale.
-- pytest: tests in `muse`. Maintenance: active.
-- lintmax-py (`1qh/lintmax-py`): the one gate for every Python, shell and other file in `muse`, run as `lintmax-py fix` and `lintmax-py check`, with no rule configured in the project: every ruff rule, ty at error, dead code, unused dependencies, vulnerabilities, spelling, shell scripts. Rejected: a hand-picked ruff rule set with mypy, which misses most of what the gate catches.
-- git-filter-repo: strips superseded sheet versions from the sheets repo's history by blob. Rejected: BFG, which deletes by file name and so empties every earlier commit of current sheets too. Maintenance: its repository stays active and Git's own documentation recommends it for history rewrites, though releases are far apart; trigger to revisit: the repository is archived or Git ships the capability itself.
+| Dependency | Role and installation | Maintenance / revisit |
+|---|---|---|
+| PyMuPDF | Glyph code/font/position, vector paths, page rasters for ink checks | Active; revisit if pipeline calls need an engine, reported by test |
+| MuseScoreLite | Owner's MuseScore 4 from sibling `mslite` code and `mslite-doc` docs; newest upstream plus `--serve`; extension runner and PDF, measure position, MIDI, MusicXML, MuseScore exports; import, transpose, export all published files | Active |
+| homr | Independent cross-check only; `cpu` extra supplies onnxruntime; `homr --init` fetches models once; plain install imports nothing | Active |
+| psutil | Idle CPU measurement for launch gate; standard Python system-load reader | Weekly repository commits, releases far apart; revisit if archived |
+| Python and dependencies | Newest releases resolved fresh by `setup.sh` from manifest; newest Python all dependencies install on; no recorded or pinned versions | Machine updates apps often; recorded versions stale |
+| pytest | Tests in `muse` | Active |
+| lintmax-py (`1qh/lintmax-py`) | Sole gate for every Python, shell and other `muse` file; `lintmax-py fix`, `lintmax-py check`; no project rule config; every ruff rule, ty at error, dead code, unused dependencies, vulnerabilities, spelling, shell scripts | Full gate |
+| git-filter-repo | Strip superseded sheets from repo history by blob | Active repository; Git documentation recommends it; releases far apart; revisit if archived or Git supplies capability |
+
+- Install PyMuPDF without unused required engines (`pymupdf-layout`, `pymupdf4llm`, onnxruntime) through `setup.sh` override `tools/unused-deps.txt`. Why: unused engines constrain Python to newest release onnxruntime supports.
+- Test core glyph/path reading and rendering with onnxruntime absent. Why: engine-free operation must remain proven.
+
+| Rejected alternative | Evidence |
+|---|---|
+| pypdfium2 | All 25 sources: drops 444 printed glyphs; 92% within 6 points of identical glyph; real stacked noteheads, repeated beams/flags; no other per-glyph position |
+| pdfplumber | Built on `pdfminer.six`; releases outside maintenance window |
+| poppler text output | No path data |
+| homr as reader | No chords or text |
+| Audiveris | 53 of 62 comparison-page bars exact; no chords |
+| oemer | Unmaintained |
+| PDFtoMusic Pro | Paid, unneeded |
+| Load average | Counts waiting threads |
+| Parsing `top` | Hand-rolls psutil capability |
+| Hand-picked ruff with mypy | Misses most full-gate findings |
+| BFG | Deletes by filename, emptying earlier commits of current sheets too |
 
 ## Mechanism
-- MuseScore 4 import keeps jump words and signs as staff text, so the port rewrites them into jump elements and markers carrying `<sym>`, `markerType`, `markerCenterOnSymbol` and `musicSymbolSize`. An untyped marker prints at the end of its bar.
-- A chord kind is written as `other` with its text, because a standard kind drops extensions on import.
-- Print chords through the pipeline's own chord description, kept in the code repo, which renders the circle and triangle as SF Pro letters and a slash chord's bass level with its root. Why: MuseScore 4 builds its own description into the app, so the file a sheet prints by must live with the code that writes it.
 
-- Judge a beat-1 chord from where its bar's music opens: the barline, or the end of a key or time signature printed right after it, or past the box of a segno or coda whose middle lies just past that barline and in the bar's first half, as a target opening its bar does and a jump ending a narrow bar never does, mid-line as at a line's start, as the extension seats it; the signature run ends at the first note, however far above or below the staff its ledger lines put it, and is 1 tight run starting right at the barline, so a courtesy signature at a bar's far end opens nothing. Why: 2 definitions of 1 edge refuse a correctly seated chord.
-- Judge chords against the measure boxes the score program exports with `.mpos`, reading only chord ink from the PDF. Why: a barline guessed from drawn strokes confuses stems, beams and short staves.
+- Rewrite MuseScore 4 imported jump/sign staff text into jumps and markers carrying `<sym>`, `markerType`, `markerCenterOnSymbol` and `musicSymbolSize`. Why: untyped markers print at bar ends.
+- Write chord kinds as `other` with text. Why: standard kinds lose extensions on import.
+- Print through code-repo chord description, rendering circles and triangles as SF Pro letters and slash bass level with root. Why: MuseScore 4 embeds its description; printing definitions must live beside writer code.
+- Judge beat-1 chords from the following shared music-opening edge, mid-line and at line starts, matching extension seating. Why: 2 edge definitions refuse correctly seated chords.
+
+| Opening component | Rule |
+|---|---|
+| Barline | Default opening |
+| Key/time signature | End of tight run starting directly at barline |
+| Signature end | First note, even far above/below staff on ledger lines |
+| Courtesy signature at far bar end | Opens nothing |
+| Segno/coda box | Opening past box when middle lies just beyond barline within bar's first half |
+| Target versus jump | Opening target qualifies; jump ending narrow bar never does |
+
+- Judge chords against exported `.mpos` measure boxes; read only chord ink from PDF. Why: drawn-stroke barline guesses confuse stems, beams and short staves.
 
 ## Refusals
-- Refuse an unknown music encoding by naming its fonts. Why: a wrong decoder reads confident garbage.
-- Refuse an undecoded music symbol. Why: skipping it silently loses music.
-- Refuse a missing SF Pro Display. Why: MuseScore otherwise falls back to another font without saying so.
+
+- Refuse unknown music encodings, naming fonts. Why: wrong decoders produce confident garbage.
+- Refuse undecoded music symbols. Why: silent skips lose music.
+- Refuse missing SF Pro Display. Why: MuseScore silently substitutes fonts.
 
 ## Gate
-- Pass `muse.gate` before publishing: bars, pitches, chords, keys, navigation, inverse transposition, removed text, fonts, chord gap, margins, title, A4, ink edges, ties over line ends and a homr cross-check. Why: every rule lives in 1 command that states all failures at once.
-- Check chord beats against the rule in `output-content.md`, and the built-in, boxed, wordless form of jump signs, on every MuseScore file built. Why: a chord in the right bar can still play late.
-- Report a tie over a line end only where its tied run is too long for 1 line. Why: there the break is forced.
+
+- Pass `muse.gate` before publishing against all checks below. Why: 1 command reports every failure together.
+
+| Check group | Checks |
+|---|---|
+| Music | Bars, pitches, chords, keys, navigation, inverse transposition |
+| Print | Removed text, fonts, chord gap, margins, title, A4, ink edges |
+| Route and independent read | Ties over line ends, homr cross-check |
+
+- Check chord beats by `output-content.md` and built-in boxed wordless jump signs on every built MuseScore file. Why: chords in correct bars can still play late.
+- Report line-end ties only when tied runs exceed 1 line. Why: those breaks are forced.

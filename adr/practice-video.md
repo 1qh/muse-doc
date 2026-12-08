@@ -1,19 +1,30 @@
+Owns practice video score selection and MuseScoreLite export; `mslite-doc/adr/lean-build.md` owns everything shown and sounded by the app.
+
 # Practice video
 
-Owns which score each song's practice video is made from and how the pipeline asks MuseScoreLite to make it; everything the video shows and sounds is the app's own, owned by `mslite-doc/adr/lean-build.md`.
-
 ## MUST
-- Export each song's practice video from the favourite-key sheet's own final score, `<work>/<song>-<variant>-<size>-final.mscz` named by the song's build record, with the song's transpose options from `port.transpose_options` when the favourite sheet is the transposed one. Why: the work score is stored untransposed at the size its own sheet chose, so only that score with those options paints the published favourite-key sheet.
-- Export every video in the favourite key alone, never the original key: each song has 2, without and with its singer's vocal. Why: the owner practises in the favourite key only.
-- Write every song's export as 1 entry of 1 MuseScore job file and run it once through `mscore --view-mode practice -j`, with `MUSE_MSCORE` naming the app. Why: 1 launch loads the app once for every song, and the job file already carries a per-entry transpose.
-- Name each video `<song>-<key>.mp4` by the key it sounds in, in a folder outside every repository. Why: the videos are the owner's practice material, never a published deliverable.
-- Refuse a video whose audio is silent, measured after the export (mean level under -60 dB), naming the video and the app that made it. Why: an app with no sound picks exports a silent video and exits 0, and the owner practises to it before noticing.
-- End an export only when the videos folder stops growing for 5 minutes, never at a fixed total time. Why: a loaded machine slows an export without stopping it; at a load of 79, 1 video took 2.3 times its length, and a fixed 10 minutes a song killed the 2nd video mid-write.
-- Refuse a song whose final score is absent, naming the path. Why: a video made from another score shows another sheet.
+
+- Export from the favourite-key sheet's final score, `<work>/<song>-<variant>-<size>-final.mscz`, named by its build record. Why: another score shows another sheet.
+- Apply `port.transpose_options` when the favourite sheet is transposed. Why: work scores stay untransposed at their sheet's chosen size.
+- Export 2 videos per song, without and with its singer's vocal, in favourite key alone, never original key. Why: the owner practises only in favourite key.
+- Put every song's export in 1 entry of 1 MuseScore job file; run once through `mscore --view-mode practice -j`, using `MUSE_MSCORE`. Why: 1 app launch serves every song; entries carry transpose options.
+- Name videos `<song>-<key>.mp4` by sounding key in a folder outside every repository. Why: videos serve private practice, never publication.
+- Refuse silent exports with mean audio level under -60 dB; name the video and exporting app. Why: missing sound picks produce silent videos with exit 0, unnoticed until practice.
+- End export only after the videos folder stops growing for 5 minutes, never after fixed total time. Why: machine load slows exports without stopping them.
+- Account for measured export timing below. Why: fixed limits kill working exports.
+- Refuse missing final scores and name the path. Why: another score shows another sheet.
+
+| Load | Video duration | Fixed timeout | Result |
+| --- | --- | --- | --- |
+| 79 | 2.3 times length | 10 minutes per song | 2nd video killed mid-write |
 
 ## NEVER
-- Never draw, mix or encode any part of the video in the pipeline. Cost: a second drawing of the keyboard, the score or the cursor drifts from the app the owner practises with.
+
+- Never draw, mix or encode video in the pipeline. Cost: duplicate keyboards, scores or cursors drift from the practice app.
 
 ## Pairs with
-- `pipeline.md` — the build record and the transpose options the video reads.
-- `mslite-doc/adr/lean-build.md` — the practice view mode itself.
+
+| Read | For |
+| --- | --- |
+| `pipeline.md` | Build record and transpose options |
+| `mslite-doc/adr/lean-build.md` | Practice view mode |

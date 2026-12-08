@@ -1,8 +1,8 @@
+Owns each song's target key, read from its file name's suffix and matched to its printed key signature.
+
 # Tone map
 
-Owns how a song's target key is chosen. The key comes from the file name's suffix and must match the printed key signature.
-
-- Move a minor song to whichever of Em or Am is nearest by semitones. Why: these are the keys played.
-- Move a major song to whichever of G or C is nearest by semitones. Why: same keys, major side.
-- Refuse a source whose name and printed key disagree. Why: a wrong key transposes the whole song wrongly.
-- Keep each song's confirmed result in the private `muse-spike`. Why: song lists stay out of public repos.
+- Move minor songs to Em or Am, nearest by semitones. Why: these keys are played.
+- Move major songs to G or C, nearest by semitones. Why: these are the major keys played.
+- Refuse sources whose names and printed keys disagree. Why: wrong keys transpose whole songs wrongly.
+- Keep confirmed results in private `muse-spike`. Why: song lists stay outside public repos.
