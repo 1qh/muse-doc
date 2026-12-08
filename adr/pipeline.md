@@ -300,7 +300,7 @@ Reader choice remains provisional pending measurement in `muse-spike`.
 | Plan component | Rule |
 |---|---|
 | Objective | Fewest lines, then most even fill to 93% width |
-| Penalties | Lone bar and 2-bar lines |
+| Penalties | Lone bar and 2-bar lines; a wide bar (width grown by chord share at 60% of the line cap or more) stands alone free |
 | Tie | No break after tied bar |
 | Chordless opening | Only where source opens on same chordless bar |
 | Piano mark bar | Join following label block |
@@ -308,6 +308,7 @@ Reader choice remains provisional pending measurement in `muse-spike`.
 | Empty bars | Widest empty bar on line |
 
 - Sum chord-widened bar widths with empty bars evened to widest in both modes. Why: plans must budget actual printed width.
+- Record the plan's wide bars in the score file as meta tag `museWideBars`; the gate's lone-bar rule exempts exactly those. Why: dense openings (16ths over 5 staves) cannot pair at the size floor, and a bar filling a line is no stranded bar.
 - Change line starts only through replanning after measured wraps, seated crowding or ink past margin. Why: moving individual bars strands lone bars outside rule checks.
 - Name every overflow cause in a refusal: a line MuseScore wrapped, chords printed merged, and each crowding, each with its line's first bar. Why: a refusal naming none (`[]`) cost a trace to diagnose.
 - Move any text on a line's last bar that runs past the margin left to end inside the line, above or below the staff. Why: a hint lyric under a short closing bar cannot fit by planning.

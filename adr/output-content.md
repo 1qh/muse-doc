@@ -129,7 +129,7 @@ Owns final sheet content.
 | Jumps, repeats, boxed signs | Correct navigation |
 | Chords in correct bars | Correct placement |
 | No text on text, nothing past page | Clear print |
-| Piano kept bars, no lone bar | Correct layout |
+| Piano kept bars, no lone bar except a wide one (60% of a line or more) | Correct layout |
 
 ## NEVER
 
