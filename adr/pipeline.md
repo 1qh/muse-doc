@@ -492,7 +492,7 @@ Overflow control: 30 bars falls to 3 and still improves.
 
 #### Tests and state
 
-- Gate pushes on whole suite; omit only source tests when private inputs are unnamed. Why: hand-picked 2-file suites let broken layout tests reach remote.
+- Gate pushes on whole suite, private-input tests included; refuse a push at once when `MUSE_SOURCES` or `MUSE_PINS` is unset. Why: hand-picked suites let broken tests reach remote; tests reading sources outside `test_sources.py` failed minutes in.
 - Run fast suite a 2nd time in print mode on every push; state asserted mode in mode-dependent tests. Why: unused modes rot; environment-derived assertions vary by machine.
 - Mark MuseScore-driven tests; run controls on fast tests unless planted code runs only in MuseScore. Why: minute-long MuseScore tests make repeated controls take hours.
 - Write trial records only under own `MUSE_BUILD_STATE` folder; `build` and `gate` refuse a sheets folder whose origin is not the sheets repo without it. Why: scratch-sheet builds otherwise overwrite published records judged by `muse.status`.
