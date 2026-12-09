@@ -259,6 +259,7 @@ Reader choice remains provisional pending measurement in `muse-spike`.
 - Preserve duplicate native labels; resolve each jump to its nearest preceding matching marker. Why: MuseScore uses that marker, regardless of printed numbers.
 - Replay repeats during a jump only with `jump_play_repeats`. Why: MuseScore skips them otherwise.
 - Release repeat suppression when a score-end or unset-end jump returns to its departure bar. Why: later repeats remain playable.
+- Check a source's 2 segnos for 2 distinct native labels; 2 markers both labelled `segno` route D.S. to the nearest one, a writer slip the recording disproves (a 73-bar native route against a 63-bar recording). Why: the native route is MuseScore's, so the slip plays wrong silently.
 
 - Share 1 played-order walker among decoder check, final route and tie-route check. Why: separate walkers drift; 1-segno models lacking D.C. misplay routes.
 - Write jumps and markers with MuseScore's labelled elements above. Why: playback follows labels, verified on 2 labelled segnos and D.C. al Fine.
@@ -268,7 +269,11 @@ Reader choice remains provisional pending measurement in `muse-spike`.
 |---|---|
 | `sign` | Add intended unprinted coda or Fine invisibly; playback corrects while print matches source |
 | `chord-onset` | Move bar chord at `index` to `onset` quarters for wrong-beat typing |
+| `jump-target` | `{"bar": <jump bar>, "kind": "jump-target", "segno": <segno bar>, "evidence": "..."}` targets that segno with a distinct model and built-score label |
 | Missing `corrections.json` | No corrections, as missing `titles.json` means no audio song |
+
+- Refuse `jump-target` when its destination bar holds no segno or its departure holds no D.S. jump, naming song and bar. Why: corrections require existing signs.
+- Choose jump targets only when the measured route matches the recording; compare every candidate's bars and beats against its grid. Why: printed numbering alone cannot settle mismatched form.
 
 ## MuseScore Studio exports
 
@@ -490,7 +495,7 @@ Overflow control: 30 bars falls to 3 and still improves.
 - Gate pushes on whole suite; omit only source tests when private inputs are unnamed. Why: hand-picked 2-file suites let broken layout tests reach remote.
 - Run fast suite a 2nd time in print mode on every push; state asserted mode in mode-dependent tests. Why: unused modes rot; environment-derived assertions vary by machine.
 - Mark MuseScore-driven tests; run controls on fast tests unless planted code runs only in MuseScore. Why: minute-long MuseScore tests make repeated controls take hours.
-- Write trial records only under own `MUSE_BUILD_STATE` folder. Why: scratch-sheet builds otherwise overwrite published records judged by `muse.status`.
+- Write trial records only under own `MUSE_BUILD_STATE` folder; `build` and `gate` refuse a sheets folder whose origin is not the sheets repo without it. Why: scratch-sheet builds otherwise overwrite published records judged by `muse.status`.
 - Brief Codex lanes writing `muse` tests on 2 recurring gate refusals and accepted forms below. Why: untold lanes repeat both errors, costing a gate round each.
 
 | Subject | Accepted | Refused |
