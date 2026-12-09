@@ -247,9 +247,18 @@ Reader choice remains provisional pending measurement in `muse-spike`.
 | Target | Start for D.C.; labelled segno, `segno` when unnumbered |
 | End | Coda, Fine or score end |
 | `Jump` target | Target label; `start` for D.C. |
-| `Jump` end | `playUntil` `coda` or `fine`; none for score end |
+| `Jump` end | `playUntil` `coda` or `fine`; empty or `end` for score end; native custom labels preserved |
 | Segno | `Marker` with own label |
 | Fine | `fine` marker |
+| `Bar.coda_label`, `Bar.to_coda_label`, `Bar.fine_label` | Native marker labels; defaults `codab`, `coda`, `fine` |
+| `Bar.jump_until` | Native `playUntil`, including explicit `end`; unset follows Fine or To Coda |
+| `Bar.jump_continue` | Native `continueAt`; unset derives `codab` for Coda, empty preserves no continuation |
+| `Bar.jump_play_repeats` | Native `playRepeats`; omitted means false, as MuseScore specifies |
+
+- Read writer-file labels and jump properties from native `Marker` and `Jump` elements, never printed words. Why: MusicXML loses route facts.
+- Preserve duplicate native labels; resolve each jump to its nearest preceding matching marker. Why: MuseScore uses that marker, regardless of printed numbers.
+- Replay repeats during a jump only with `jump_play_repeats`. Why: MuseScore skips them otherwise.
+- Release repeat suppression when a score-end or unset-end jump returns to its departure bar. Why: later repeats remain playable.
 
 - Share 1 played-order walker among decoder check, final route and tie-route check. Why: separate walkers drift; 1-segno models lacking D.C. misplay routes.
 - Write jumps and markers with MuseScore's labelled elements above. Why: playback follows labels, verified on 2 labelled segnos and D.C. al Fine.
