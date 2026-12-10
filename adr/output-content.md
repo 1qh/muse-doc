@@ -91,7 +91,7 @@ Owns final sheet content.
 | Line decision | Rule |
 | --- | --- |
 | Start | Section marks and verse, pre-chorus, chorus or end labels start lines |
-| Repeats | A start repeat opens a line; a repeat's closing bar, or its last ending, closes one; a size that cannot keep this is refused, in every sheet and variant |
+| Repeats | A start repeat opens a line; a repeat's closing bar, or its last ending, closes one; a size that cannot keep this is refused, in every sheet and variant; a bar these edges leave alone on its line prints wide, filling the line like the lone-bar rule's wide bar (owner's pick over a short lone bar or a mid-line repeat) |
 | Avoid | Chordless starts and tied-note breaks where avoidable |
 | Refuse | Stranded single bars on every sheet, through final checks |
 | Fill | Add bars until the next does not fit |
