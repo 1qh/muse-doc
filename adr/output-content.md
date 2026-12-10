@@ -38,6 +38,13 @@ Owns final sheet content.
 | Volta number or other text | Text |
 | Hairpin | Hairpin |
 
+##### Chord spelling
+
+- Spell a chord root inside the key's scale with the scale's letter, whatever the source printed (D#m: E#, never F; Gm: Eb, never D#); keep chromatic roots as printed. Why: a player reads the key's own letters; a twin letter breaks the scale.
+- Spell a slash bass that is a tone of its chord with the chord tone's letter (D/F#, never D/G♭); otherwise by the root rule. Why: the bass names a chord tone.
+- Keep note spellings as the printed source has them. Why: composers spell chromatic notes by harmony, flat-side or sharp-side.
+- Refuse in the gate every built score, transposed variants included, whose root or bass breaks these rules. Why: transposition copies a source misspelling into every key.
+
 ##### Chord forms
 
 - Print shortest equivalent chord forms from the table; retain other forms. Why: short names read faster and save line space.
@@ -84,6 +91,7 @@ Owns final sheet content.
 | Line decision | Rule |
 | --- | --- |
 | Start | Section marks and verse, pre-chorus, chorus or end labels start lines |
+| Repeats | A start repeat opens a line; a repeat's closing bar, or its last ending, closes one; a size that cannot keep this is refused, in every sheet and variant |
 | Avoid | Chordless starts and tied-note breaks where avoidable |
 | Refuse | Stranded single bars on every sheet, through final checks |
 | Fill | Add bars until the next does not fit |
