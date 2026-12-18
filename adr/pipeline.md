@@ -303,7 +303,8 @@ Reader choice remains provisional pending measurement in `muse-spike`.
 | Chord | Required room |
 |---|---|
 | Beat-1 | Distance from barline past signs, plus own room, before next chord's share |
-| Later | Share of bar |
+| Later, crowded inside its bar | Absolute lack before it, opened by its segment's `leadingSpace`; a bar grows only where its chords crowd |
+| Later, clear | Share of bar |
 | Sign | Fixed room, never width share; share interpretation grows narrow bars a hundredfold |
 
 - Balance pages from final rendered line heights after seating and every line-gap change; repeat layout until page breaks hold. Why: raised text and gaps increase heights, stranding overflow lines alone.
@@ -349,7 +350,8 @@ Overflow control: 30 bars falls to 3 and still improves.
 
 | Operation | Bounds and placement |
 |---|---|
-| Widen through `userStretch` | Bars lacking next-chord gap; exclude lone bars already spanning line |
+| Open a crowded pair through `leadingSpace` | The later chord's segment of a pair crowded inside 1 bar, by the pair's absolute lack in staff spaces; measure mode reports that lack, never a share of the bar |
+| Widen through `userStretch` | Bars lacking next-chord gap across a barline; exclude lone bars already spanning line |
 | Correct beat-1 chords | Move to barline or line start; refuse corrections beyond 10 staff spaces through final checks; measured chords never approach bound |
 | Even empty bars | Match widest on line |
 | Start first chord | After opening sign |
