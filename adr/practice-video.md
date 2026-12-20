@@ -17,7 +17,8 @@ Owns practice video score selection and MuseScoreLite export; `mslite-doc/adr/le
 - Give a song without a recording 1 video, named in the build report. Why: no vocal exists to mix.
 - Name videos `<song>-<key>.mp4` and `<song>-<key>-vocal.mp4` by sounding key in a folder outside every repository. Why: videos serve private practice, never publication.
 - Mix the vocal through MuseScoreLite's `MUSE_VOCAL_MIXES` entries, each naming stem, gain and score; refuse a missing stem, a missing or invalid gain, an invalid score root, a missing entry and a set-but-empty variable. Why: a silent or wrong-song vocal ships with exit 0 otherwise.
-- Set the vocal 6 LU under the score's playback, measured on each part before encoding. Why: the voice guides without covering the instruments.
+- Set the vocal and the drum stem each at the score's playback integrated loudness, measured on each part before encoding. Why: the owner plays along with the singer and the band's groove at full level.
+- Add the recording's separated drum stem to the vocal video only, on the vocal's beat-to-beat time map, time-stretched and never pitch-shifted; give no second kit to a song whose playback already sounds one. Why: the drums carry the groove; pitch-shifted drums sound broken.
 
 #### Export runs
 
